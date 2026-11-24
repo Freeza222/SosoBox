@@ -943,15 +943,14 @@ app.post("/admin/membres/:id/supprimer", estAdmin, (req, res) => {
   const cible = db.prepare("SELECT id, is_admin FROM users WHERE id = ?").get(id);
   if (!cible || cible.is_admin) return res.status(400).send("Impossible de supprimer ce compte");
   db.transaction(() => {
-    db.prepare("DELETE FROM reviews   WHERE user_id = ?").run(id);
-    db.prepare("DELETE FROM favorites WHERE user_id = ?").run(id);
-    db.prepare("DELETE FROM watchlist WHERE user_id = ?").run(id);
-    db.prepare("DELETE FROM follows   WHERE follower_id = ? OR followed_id = ?").run(id, id);
-    db.prepare("DELETE FROM sessions  WHERE json_extract(data, '$.userId') = ?").run(id);
-    db.prepare("DELETE FROM acteurs_favoris WHERE user_id = ?").run(id);
-    db.prepare("DELETE FROM jour_essais WHERE user_id = ?").run(id);
-    db.prepare("DELETE FROM visionnages WHERE user_id = ?").run(id);
-    db.prepare("DELETE FROM users     WHERE id = ?").run(id);
+    // toutes les tables qui pointent vers users, y compris celles qu'on ajoutera plus tard
+    for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()) {
+      for (const fk of db.pragma(`foreign_key_list("${name}")`)) {
+        if (fk.table === "users") db.prepare(`DELETE FROM "${name}" WHERE "${fk.from}" = ?`).run(id);
+      }
+    }
+    db.prepare("DELETE FROM sessions WHERE json_extract(data, '$.userId') = ?").run(id); // pas de clé étrangère : à la main
+    db.prepare("DELETE FROM users WHERE id = ?").run(id);
   })();
   res.redirect("/admin");
 });
