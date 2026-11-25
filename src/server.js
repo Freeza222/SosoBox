@@ -378,7 +378,7 @@ app.post("/pseudo", (req, res) => {
   if (nouveau.length < 3 || nouveau.length > 20) {
     return res.status(400).send("Le pseudo doit faire entre 3 et 20 caractères.");
   }
-  const bio = (req.body.bio || "").trim().slice(0, 160) || null;
+    const bio = (req.body.bio || "").trim().slice(0, 160); // "" si vide : la colonne est NOT NULL
   try {
     db.prepare("UPDATE users SET username = ?, bio = ? WHERE id = ?").run(nouveau, bio, req.session.userId);
   } catch (e) {
