@@ -85,17 +85,25 @@
       <span>↑ ↓ le film mystère est plus récent / plus ancien</span>
     </div>
 
-    <ul class="essais">
+        <ul class="essais">
       <% essais.forEach((e, n) => { %>
-        <li class="<%= n === 0 && anime === 'essai' ? 'nouveau' : '' %>">>
+        <% const grille = e.cases.filter(c => !c.pastilles), genres = (e.cases.find(c => c.pastilles) || {}).pastilles; %>
+        <li class="<%= n === 0 && anime === 'essai' ? 'nouveau' : '' %>">
           <div class="ligne"><b><%= e.titre %></b><b class="temp" style="color: <%= couleur(e.temp) %>"><%= e.temp %> °C</b></div>
           <div class="cases">
-            <% e.cases.forEach((c, i) => { %>
+            <% grille.forEach((c, i) => { %>
               <div class="case case-<%= c.etat %>" style="--i: <%= i %>">
                 <small><%= c.lab %></small><b><%= c.val %></b><span class="sr-only"><%= lu[c.etat] %></span>
               </div>
             <% }) %>
           </div>
+          <% if (genres && genres.length) { %>
+            <div class="genres-essai" style="--i: <%= grille.length %>">
+              <% genres.forEach(g => { %>
+                <span class="pastille-genre<%= g.ok ? ' ok' : '' %>"><%= g.nom %><span class="sr-only"><%= g.ok ? " (en commun)" : " (pas en commun)" %></span></span>
+              <% }) %>
+            </div>
+          <% } %>
         </li>
       <% }) %>
     </ul>

@@ -998,7 +998,8 @@ a.case-vide:hover { border-color: var(--lien); background: var(--carte); }
 /* l'animation du dernier essai : la ligne glisse, les cases se retournent une par une, puis la température */
 .essais li.nouveau { border-color: var(--lien); animation: jour-entrer .45s cubic-bezier(.2, .8, .2, 1) both; }
 .essais li.nouveau .case { animation: jour-retourner .6s calc(.3s + var(--i) * .35s) cubic-bezier(.2, .8, .2, 1) both; }
-.essais li.nouveau .temp { animation: jour-pop .45s 1.8s cubic-bezier(.3, 1.6, .5, 1) both; }
+.essais li.nouveau .temp { animation: jour-pop .45s 2.1s cubic-bezier(.3, 1.6, .5, 1) both; }
+.essais li.nouveau .genres-essai { animation: jour-retourner .6s calc(.3s + var(--i) * .35s) cubic-bezier(.2, .8, .2, 1) both; }
 
 .jour-trouve { display: block; padding: 1rem 1.2rem; border-radius: 16px; background: var(--carte); border: 1px solid #FFC94D; color: #fff; text-decoration: none; animation: jour-entrer .6s both; }
 
@@ -1137,3 +1138,8 @@ a.acteur { color: var(--texte); text-decoration: none; }
 /* ===== Recherche : artistes en portraits ronds (on réutilise .cercles) ===== */
 .cercles a.artiste { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-decoration: none; }
 .cercles .metier { margin-top: -.4rem; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #FFC94D; }
+
+/* film du jour : genres de l'essai, un par un */
+.genres-essai { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pastille-genre { padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: var(--fond); color: var(--lien); border: 1px solid var(--bordure); }
+.pastille-genre.ok { background: #FFC94D; color: #1f0f40; border-color: #FFC94D; }
