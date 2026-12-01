@@ -6,7 +6,7 @@ Mon Letterboxd perso : je note les films que je vois, j'écris ce que j'en ai pe
 
 C'est un projet perso, sans but commercial, que j'ai construit pour apprendre le web en partant du C.
 
-https://github.com/user-attachments/assets/REMPLACE-PAR-LE-LIEN-DE-LA-VIDEO
+https://github.com/user-attachments/assets/bce60d58-fd47-47da-859b-e8628c5944ee
 
 *SosoBox en une minute.*
 
