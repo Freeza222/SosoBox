@@ -1,0 +1,38 @@
+<%- include('partials/header') %>
+
+<div class="etroit">
+  <h1 class="etiquette">Changer la bannière</h1>
+  <form method="get" action="/banniere">
+    <input name="q" value="<%= q %>" placeholder="Chercher un film…">
+  </form>
+
+  <% if (images.length) { %>
+    <ul class="choix-affiches choix-bannieres">
+      <% for (const b of images) { %>
+        <li>
+          <form method="post" action="/banniere">
+            <input type="hidden" name="backdrop" value="<%= b %>">
+            <button class="<%= b === actuelle ? 'choisie' : '' %>" aria-label="Choisir cette image">
+              <img src="https://image.tmdb.org/t/p/w300<%= b %>" alt="" loading="lazy">
+            </button>
+          </form>
+        </li>
+      <% } %>
+    </ul>
+  <% } else { %>
+    <% if (films.length === 0) { %><p>Aucun film trouvé.</p><% } %>
+    <ul>
+      <% for (const f of films) { %>
+        <li><a href="/banniere?film=<%= f.id %>"><%= f.title %></a></li>
+      <% } %>
+    </ul>
+  <% } %>
+
+  <% if (actuelle) { %>
+    <form method="post" action="/banniere">
+      <button class="secondaire">Revenir à la bannière par défaut</button>
+    </form>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

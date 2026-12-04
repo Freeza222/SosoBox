@@ -1143,3 +1143,6 @@ a.acteur { color: var(--texte); text-decoration: none; }
 .genres-essai { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .pastille-genre { padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: var(--fond); color: var(--lien); border: 1px solid var(--bordure); }
 .pastille-genre.ok { background: #FFC94D; color: #1f0f40; border-color: #FFC94D; }
+
+.choix-bannieres { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.choix-bannieres img { aspect-ratio: 16 / 9; }

@@ -32,6 +32,7 @@ try { db.exec("ALTER TABLE jour_essais ADD COLUMN cases TEXT"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_x REAL NOT NULL DEFAULT 50"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_y REAL NOT NULL DEFAULT 25"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_zoom REAL NOT NULL DEFAULT 100"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN banniere_path TEXT"); } catch {}
 try { db.exec("ALTER TABLE reviews ADD COLUMN revu INTEGER NOT NULL DEFAULT 0"); } catch {}
 db.prepare("DELETE FROM sessions WHERE expire < ?").run(Date.now());
 
@@ -455,6 +456,34 @@ app.post("/banniere/cadrage", (req, res) => {
   res.redirect("/u/" + encodeURIComponent(res.locals.user.username));
 });
 
+app.get("/banniere", async (req, res) => {
+  if (!req.session.userId) return res.redirect("/login");
+  const id = Number(req.query.film);
+  let films = [], images = [];
+  if (Number.isInteger(id) && id > 0) {
+    // images "null" = sans texte dessus, les meilleures pour une bannière
+    const d = await tmdb("/movie/" + id + "/images?include_image_language=null,fr,en").catch(() => null);
+    images = d ? d.backdrops.slice(0, 30).map(b => b.file_path) : [];
+  } else if (req.query.q) {
+    const d = await tmdb("/search/movie?language=fr-FR&query=" + encodeURIComponent(req.query.q)).catch(() => null);
+    films = d ? d.results.filter(f => f.backdrop_path).slice(0, 12) : [];
+  } else {
+    films = db.prepare("SELECT f.id, f.title FROM favorites fa JOIN films f ON f.id = fa.film_id WHERE fa.user_id = ? ORDER BY fa.id").all(req.session.userId);
+  }
+  const actuelle = db.prepare("SELECT banniere_path FROM users WHERE id = ?").get(req.session.userId).banniere_path;
+  res.render("banniere", { films, images, actuelle, q: req.query.q || "" });
+});
+
+app.post("/banniere", (req, res) => {
+  if (!req.session.userId) return res.redirect("/login");
+  const p = req.body.backdrop;
+  // vide = retour à la bannière par défaut ; sinon même vérif que pour les affiches
+  if (p && !/^\/[A-Za-z0-9]+\.(jpg|png)$/.test(p)) return res.status(400).send("Image invalide");
+  db.prepare("UPDATE users SET banniere_path = ?, banniere_x = 50, banniere_y = 25, banniere_zoom = 100 WHERE id = ?")
+    .run(p || null, req.session.userId);
+  res.redirect("/u/" + encodeURIComponent(res.locals.user.username));
+});
+
 app.get("/import", (req, res) => {
   if (!req.session.userId) return res.redirect("/login");
   res.render("import", { bilan: null, erreur: null });
@@ -518,7 +547,7 @@ app.post("/import", (req, res) => {
 });
 
 app.get("/u/:username", async (req, res) => {
-  const profil = db.prepare("SELECT id, username, bio, avatar IS NOT NULL AS has_avatar, banniere_x, banniere_y, banniere_zoom FROM users WHERE username = ?").get(req.params.username);
+  const profil = db.prepare("SELECT id, username, bio, avatar IS NOT NULL AS has_avatar, banniere_x, banniere_y, banniere_zoom, banniere_path FROM users WHERE username = ?").get(req.params.username);
   if (!profil) return res.status(404).send("Utilisateur introuvable");
   const journal = db.prepare(`
     SELECT f.id, f.title, f.poster_path, v.rating, v.watched_on, v.revu
@@ -539,8 +568,8 @@ app.get("/u/:username", async (req, res) => {
     a.films = credits ? credits.cast.filter(f => vus.has(f.id)).length : 0;
   }));
 
-  let banniere = null;
-  if (favoris.length > 0) {
+  let banniere = profil.banniere_path;
+  if (!banniere && favoris.length > 0) {
     const f = await tmdb("/movie/" + favoris[0].id + "?language=fr-FR").catch(() => null);
     banniere = f && f.backdrop_path;
   }
