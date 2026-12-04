@@ -21,9 +21,13 @@
     </ul>
   <% } else { %>
     <% if (films.length === 0) { %><p>Aucun film trouvé.</p><% } %>
-    <ul>
+    <ul class="choix-affiches">
       <% for (const f of films) { %>
-        <li><a href="/banniere?film=<%= f.id %>"><%= f.title %></a></li>
+        <li>
+          <a href="/banniere?film=<%= f.id %>" title="<%= f.title %>">
+            <img src="https://image.tmdb.org/t/p/w185<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy">
+          </a>
+        </li>
       <% } %>
     </ul>
   <% } %>

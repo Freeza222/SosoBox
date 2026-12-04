@@ -466,9 +466,9 @@ app.get("/banniere", async (req, res) => {
     images = d ? d.backdrops.slice(0, 30).map(b => b.file_path) : [];
   } else if (req.query.q) {
     const d = await tmdb("/search/movie?language=fr-FR&query=" + encodeURIComponent(req.query.q)).catch(() => null);
-    films = d ? d.results.filter(f => f.backdrop_path).slice(0, 12) : [];
+    films = d ? d.results.filter(f => f.backdrop_path && f.poster_path).slice(0, 12) : [];
   } else {
-    films = db.prepare("SELECT f.id, f.title FROM favorites fa JOIN films f ON f.id = fa.film_id WHERE fa.user_id = ? ORDER BY fa.id").all(req.session.userId);
+    films = db.prepare("SELECT f.id, f.title, COALESCE(fa.poster_path, f.poster_path) AS poster_path FROM favorites fa JOIN films f ON f.id = fa.film_id WHERE fa.user_id = ? ORDER BY fa.id").all(req.session.userId);
   }
   const actuelle = db.prepare("SELECT banniere_path FROM users WHERE id = ?").get(req.session.userId).banniere_path;
   res.render("banniere", { films, images, actuelle, q: req.query.q || "" });

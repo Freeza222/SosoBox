@@ -735,14 +735,14 @@ a.case-vide:hover { border-color: var(--lien); background: var(--carte); }
 
 .choix-affiches { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 1rem; }
 .choix-affiches form { margin: 0; }
-.choix-affiches button {
+.choix-affiches button, .choix-affiches a {
   display: block; width: 100%; padding: 0;
   background: none;
   border: 3px solid transparent; border-radius: 10px;
   overflow: hidden;
   transition: transform .2s, border-color .2s;
 }
-.choix-affiches button:hover { background: none; border-color: var(--lien); transform: translateY(-4px); }
+.choix-affiches button:hover, .choix-affiches a:hover { background: none; border-color: var(--lien); transform: translateY(-4px); }
 .choix-affiches .choisie { border-color: var(--lien); box-shadow: 0 0 24px rgba(139, 124, 199, .5); }
 .choix-affiches img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 
