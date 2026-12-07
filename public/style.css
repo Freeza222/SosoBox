@@ -267,6 +267,21 @@ dialog textarea, dialog input:not([type="radio"]) { width: 100%; }
 .banniere-film:hover { background: var(--accent); color: #fff; }
 .banniere.cadrage-actif .banniere-film { display: none; }
 
+.actions-profil { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; margin-bottom: 1.5rem; }
+.menu-profil { position: relative; }
+.menu-profil summary { list-style: none; }
+.menu-profil summary::-webkit-details-marker { display: none; } /* cache le triangle sur Safari */
+.menu-profil summary::after { content: "▾"; }
+.menu-profil-liste {
+  position: absolute; top: calc(100% + .4rem); left: 0; z-index: 10;
+  display: flex; flex-direction: column; gap: .4rem;
+  min-width: 240px; padding: .6rem;
+  background: var(--carte); border: 1px solid var(--bordure); border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+}
+.menu-profil-liste form { margin: 0; }
+.menu-profil-liste .bouton, .menu-profil-liste button { width: 100%; justify-content: flex-start; }
+
 /* ===== Profil ===== */
 .avatar-nav { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
 .avatar-grand { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
@@ -586,6 +601,16 @@ a.case-vide:hover { border-color: var(--lien); background: var(--carte); }
   .profil-entete { margin-top: -50px; }
   .chiffres { width: 100%; justify-content: space-around; }
   .profil-grille { grid-template-columns: minmax(0, 1fr); }
+
+  .banniere { aspect-ratio: 16 / 9; border-radius: 12px; }
+  .banniere-film { top: 8px; right: 8px; font-size: .7rem; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* les 2 boutons prennent chacun la moitié de la largeur ; le menu s'ouvre sur toute la largeur */
+  .actions-profil { position: relative; }
+  .actions-profil > button, .menu-profil { flex: 1; }
+  .actions-profil > button, .menu-profil summary { width: 100%; justify-content: center; }
+  .menu-profil { position: static; }
+  .menu-profil-liste { right: 0; }
 
   .film-banniere { aspect-ratio: 16 / 9; border-radius: 18px; }
   .hero-contenu { padding: 1rem; gap: 1rem; }

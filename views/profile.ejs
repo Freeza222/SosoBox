@@ -24,24 +24,28 @@
 </div>
 
 <% if (user && user.id === profil.id) { %>
-  <div style="display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem">
-    <form method="post" action="/avatar" enctype="multipart/form-data">
-      <label class="bouton">
-        Changer ma photo
-        <input type="file" id="champ-photo" accept="image/jpeg,image/png,image/webp" hidden>
-      </label>
-    </form>
-    <button type="button" class="secondaire" onclick="document.getElementById('pseudo').showModal()">Modifier mon profil</button>
-    <a class="bouton secondaire" href="/banniere">Changer la bannière</a>
-    <% if (banniere) { %>
-      <button type="button" class="secondaire" id="bouton-cadrage">Recadrer la bannière</button>
-    <% } %>
-      <a class="bouton secondaire" href="/import">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-      Importer depuis Letterboxd
-    </a>
+    <div class="actions-profil">
+    <button type="button" onclick="document.getElementById('pseudo').showModal()">Modifier mon profil</button>
+    <details class="menu-profil">
+      <summary class="bouton secondaire">Personnaliser</summary>
+      <div class="menu-profil-liste">
+        <form method="post" action="/avatar" enctype="multipart/form-data">
+          <label class="bouton secondaire">
+            Changer ma photo
+            <input type="file" id="champ-photo" accept="image/jpeg,image/png,image/webp" hidden>
+          </label>
+        </form>
+        <a class="bouton secondaire" href="/banniere">Changer la bannière</a>
+        <% if (banniere) { %>
+          <button type="button" class="secondaire" id="bouton-cadrage">Recadrer la bannière</button>
+        <% } %>
+        <a class="bouton secondaire" href="/import">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Importer depuis Letterboxd
+        </a>
+      </div>
+    </details>
   </div>
-
     <% if (banniere) { %>
     <form method="post" action="/banniere/cadrage" class="cadrage" id="cadrage" hidden>
       <input type="hidden" name="x" value="<%= profil.banniere_x %>">
@@ -276,6 +280,7 @@
       }
 
       document.getElementById("bouton-cadrage").addEventListener("click", () => {
+        document.querySelector(".menu-profil").open = false;
         cadrage.hidden = false;
         ban.classList.add("cadrage-actif");
         ban.scrollIntoView({ behavior: "smooth", block: "center" });
