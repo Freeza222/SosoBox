@@ -33,6 +33,7 @@ try { db.exec("ALTER TABLE users ADD COLUMN banniere_x REAL NOT NULL DEFAULT 50"
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_y REAL NOT NULL DEFAULT 25"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_zoom REAL NOT NULL DEFAULT 100"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_path TEXT"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN banniere_film INTEGER"); } catch {}
 try { db.exec("ALTER TABLE reviews ADD COLUMN revu INTEGER NOT NULL DEFAULT 0"); } catch {}
 db.prepare("DELETE FROM sessions WHERE expire < ?").run(Date.now());
 
@@ -471,7 +472,7 @@ app.get("/banniere", async (req, res) => {
     films = db.prepare("SELECT f.id, f.title, COALESCE(fa.poster_path, f.poster_path) AS poster_path FROM favorites fa JOIN films f ON f.id = fa.film_id WHERE fa.user_id = ? ORDER BY fa.id").all(req.session.userId);
   }
   const actuelle = db.prepare("SELECT banniere_path FROM users WHERE id = ?").get(req.session.userId).banniere_path;
-  res.render("banniere", { films, images, actuelle, q: req.query.q || "" });
+  res.render("banniere", { films, images, actuelle, q: req.query.q || "", film: id });
 });
 
 app.post("/banniere", (req, res) => {
@@ -479,8 +480,9 @@ app.post("/banniere", (req, res) => {
   const p = req.body.backdrop;
   // vide = retour à la bannière par défaut ; sinon même vérif que pour les affiches
   if (p && !/^\/[A-Za-z0-9]+\.(jpg|png)$/.test(p)) return res.status(400).send("Image invalide");
-  db.prepare("UPDATE users SET banniere_path = ?, banniere_x = 50, banniere_y = 25, banniere_zoom = 100 WHERE id = ?")
-    .run(p || null, req.session.userId);
+    const film = Number(req.body.film);
+  db.prepare("UPDATE users SET banniere_path = ?, banniere_film = ?, banniere_x = 50, banniere_y = 25, banniere_zoom = 100 WHERE id = ?")
+    .run(p || null, p && Number.isInteger(film) && film > 0 ? film : null, req.session.userId);
   res.redirect("/u/" + encodeURIComponent(res.locals.user.username));
 });
 
@@ -576,7 +578,7 @@ app.post("/import", (req, res) => {
 });
 
 app.get("/u/:username", async (req, res) => {
-  const profil = db.prepare("SELECT id, username, bio, avatar IS NOT NULL AS has_avatar, banniere_x, banniere_y, banniere_zoom, banniere_path FROM users WHERE username = ?").get(req.params.username);
+  const profil = db.prepare("SELECT id, username, bio, avatar IS NOT NULL AS has_avatar, banniere_x, banniere_y, banniere_zoom, banniere_path, banniere_film FROM users WHERE username = ?").get(req.params.username);
   if (!profil) return res.status(404).send("Utilisateur introuvable");
   const journal = db.prepare(`
     SELECT f.id, f.title, f.poster_path, v.rating, v.watched_on, v.revu
@@ -597,10 +599,15 @@ app.get("/u/:username", async (req, res) => {
     a.films = credits ? credits.cast.filter(f => vus.has(f.id)).length : 0;
   }));
 
-  let banniere = profil.banniere_path;
-  if (!banniere && favoris.length > 0) {
-    const f = await tmdb("/movie/" + favoris[0].id + "?language=fr-FR").catch(() => null);
-    banniere = f && f.backdrop_path;
+    // le film de la bannière : celui choisi, sinon le favori n°1
+  let banniere = profil.banniere_path, banniereFilm = null;
+  const idFilm = banniere ? profil.banniere_film : favoris[0] && favoris[0].id;
+  if (idFilm) {
+    const f = await tmdb("/movie/" + idFilm + "?language=fr-FR").catch(() => null);
+    if (f) {
+      if (!banniere) banniere = f.backdrop_path;
+      banniereFilm = { id: f.id, titre: f.title, annee: (f.release_date || "").slice(0, 4) };
+    }
   }
 
   let compat = null;
@@ -612,7 +619,7 @@ app.get("/u/:username", async (req, res) => {
     `).get(req.session.userId, profil.id);
     if (c.n >= 3) compat = { score: Math.round(100 * (1 - c.ecart / 9)), n: c.n };
   }
-  res.render("profile", { profil, journal, suit, abonnes, abonnements, favoris, total, banniere, acteurs, compat });
+    res.render("profile", { profil, journal, suit, abonnes, abonnements, favoris, total, banniere, banniereFilm, acteurs, compat });
 });
 
 app.post("/films/:id/review/delete", (req, res) => {

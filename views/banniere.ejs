@@ -12,6 +12,7 @@
         <li>
           <form method="post" action="/banniere">
             <input type="hidden" name="backdrop" value="<%= b %>">
+            <input type="hidden" name="film" value="<%= film %>">
             <button class="<%= b === actuelle ? 'choisie' : '' %>" aria-label="Choisir cette image">
               <img src="https://image.tmdb.org/t/p/w300<%= b %>" alt="" loading="lazy">
             </button>

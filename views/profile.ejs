@@ -1,7 +1,11 @@
 <%- include('partials/header') %>
 
 <div class="etroit">
-<div class="banniere" <% if (banniere) { %>style="background-image: url('https://image.tmdb.org/t/p/w1280<%= banniere %>'); background-position: <%= profil.banniere_x %>% <%= profil.banniere_y %>%; background-size: <%= profil.banniere_zoom %>% auto"<% } %>></div>
+<div class="banniere" <% if (banniere) { %>style="background-image: url('https://image.tmdb.org/t/p/w1280<%= banniere %>'); background-position: <%= profil.banniere_x %>% <%= profil.banniere_y %>%; background-size: <%= profil.banniere_zoom %>% auto"<% } %>>
+  <% if (banniereFilm) { %>
+    <a class="banniere-film" href="/films/<%= banniereFilm.id %>"><%= banniereFilm.titre %><% if (banniereFilm.annee) { %> · <%= banniereFilm.annee %><% } %></a>
+  <% } %>
+</div>
 
 <div class="profil-entete">
   <img class="avatar-grand" src="/u/<%= encodeURIComponent(profil.username) %>/avatar" alt="">

@@ -245,8 +245,8 @@ dialog textarea, dialog input:not([type="radio"]) { width: 100%; }
 .banniere {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 1;
-  max-height: 280px;
+  aspect-ratio: 5 / 2;
+  max-height: 400px;
   background: var(--accent) center 25% / cover;
   border-radius: 16px;
   overflow: hidden;
@@ -255,8 +255,17 @@ dialog textarea, dialog input:not([type="radio"]) { width: 100%; }
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 40%, var(--fond));
+  background: linear-gradient(transparent 72%, #160a2e);
 }
+
+.banniere-film {
+  position: absolute; top: 14px; right: 14px; z-index: 1;
+  padding: .35rem .8rem; border-radius: 99px;
+  background: rgba(22, 10, 46, .65); color: #fff;
+  font-size: .8rem; text-decoration: none;
+}
+.banniere-film:hover { background: var(--accent); color: #fff; }
+.banniere.cadrage-actif .banniere-film { display: none; }
 
 /* ===== Profil ===== */
 .avatar-nav { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
@@ -270,7 +279,7 @@ dialog textarea, dialog input:not([type="radio"]) { width: 100%; }
   gap: 1rem;
   margin: -60px 0 1.5rem;
 }
-.profil-entete .avatar-grand { border: 4px solid var(--fond); }
+.profil-entete .avatar-grand { border: 4px solid #160a2e; }
 .profil-nom { flex: 1; }
 .profil-nom h2 { margin: 0; }
 .profil-nom p { margin: .2rem 0 0; color: var(--lien); }
