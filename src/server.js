@@ -7,7 +7,7 @@ const bcrypt = require("bcrypt");
 const { tmdb } = require("./tmdb");
 const { lireCsv } = require("./csv");
 const uploadCsv = multer({ limits: { fileSize: 5 * 1024 * 1024 } })
-.fields([{ name: "fichier", maxCount: 1 }, { name: "journal", maxCount: 1 }]);
+.fields([{ name: "fichier", maxCount: 1 }, { name: "journal", maxCount: 1 }, { name: "critiques", maxCount: 1 }, { name: "aVoir", maxCount: 1 }]);
 const session = require("express-session");
 const app = express();
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
@@ -492,56 +492,85 @@ app.get("/import", (req, res) => {
 app.post("/import", (req, res) => {
   if (!req.session.userId) return res.redirect("/login");
   uploadCsv(req, res, async (err) => {
-    const fichier = req.files?.fichier?.[0];
-    if (err || !fichier) return res.render("import", { bilan: null, erreur: "Fichier manquant ou trop gros (5 Mo maximum)." });
+    if (err) return res.render("import", { bilan: null, erreur: "Fichier trop gros (5 Mo maximum)." });
+    const lire = nom => { const f = req.files?.[nom]?.[0]; return f ? lireCsv(f.buffer.toString("utf8")) : []; };
+    const dateOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= aujourdhui();
+
     const vus = new Map();
-    const journal = req.files?.journal?.[0];
-    if (journal) {
-      for (const d of lireCsv(journal.buffer.toString("utf8"))) {
-        const date = d["Watched Date"], cle = d.Name + "|" + d.Year;
-        if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= aujourdhui() && !(vus.get(cle) >= date)) vus.set(cle, date);
-      }
+    for (const d of lire("journal")) {
+      const date = d["Watched Date"], cle = d.Name + "|" + d.Year;
+      if (dateOk(date) && !(vus.get(cle) >= date)) vus.set(cle, date);
     }
 
-    const lignes = lireCsv(fichier.buffer.toString("utf8"))
+    // reviews.csv : on garde la critique la plus récente de chaque film
+    const textes = new Map();
+    for (const c of lire("critiques")) {
+      const texte = (c.Review || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").trim().slice(0, 5000);
+      const cle = c.Name + "|" + c.Year;
+      if (texte && !(textes.get(cle)?.date >= c.Date)) textes.set(cle, { texte, date: c.Date });
+    }
+
+    const lignes = lire("fichier")
       .filter(l => l.Name && Number(l.Rating) > 0)
       .slice(0, 3000)
       .map(l => ({
         titre: l.Name,
         annee: /^\d{4}$/.test(l.Year) ? l.Year : "",
         note: Math.round(Number(l.Rating) * 2),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(l.Date) && l.Date <= aujourdhui() ? l.Date : aujourdhui(),
-        vu: vus.get(l.Name + "|" + l.Year)
-          || (/^\d{4}-\d{2}-\d{2}$/.test(l["Watched Date"]) && l["Watched Date"] <= aujourdhui() ? l["Watched Date"] : null),                
+        date: dateOk(l.Date) ? l.Date : aujourdhui(),
+        vu: vus.get(l.Name + "|" + l.Year) || (dateOk(l["Watched Date"]) ? l["Watched Date"] : null),
+        texte: textes.get(l.Name + "|" + l.Year)?.texte || "",
       }));
-    if (lignes.length === 0) return res.render("import", { bilan: null, erreur: "Aucun film noté trouvé : envoie bien le fichier ratings.csv." });
+    const aVoir = lire("aVoir").filter(l => l.Name).slice(0, 3000)
+      .map(l => ({ titre: l.Name, annee: /^\d{4}$/.test(l.Year) ? l.Year : "" }));
+    if (lignes.length === 0 && aVoir.length === 0) {
+      return res.render("import", { bilan: null, erreur: "Aucun film trouvé : envoie au moins ratings.csv ou watchlist.csv." });
+    }
 
     const me = req.session.userId;
     const ajouter = db.prepare(`INSERT INTO reviews (user_id, film_id, rating, body, watched_on, created_at)
-      VALUES (?, ?, ?, '', ?, ?) ON CONFLICT (user_id, film_id) DO NOTHING`);
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, film_id) DO NOTHING`);
     const ajouterDate = db.prepare(`UPDATE reviews SET watched_on = ?
       WHERE user_id = ? AND film_id = ? AND (watched_on IS NULL OR watched_on = '')`);
+    const ajouterTexte = db.prepare("UPDATE reviews SET body = ? WHERE user_id = ? AND film_id = ? AND body = ''");
     const retirerAVoir = db.prepare("DELETE FROM watchlist WHERE user_id = ? AND film_id = ?");
     const ajouterVision = db.prepare("INSERT OR IGNORE INTO visionnages (user_id, film_id, rating, watched_on) VALUES (?, ?, ?, ?)");
-    const bilan = { ajoutes: 0, deja: 0, dates: 0, introuvables: [] };
+    // un film déjà noté ne va pas dans "À voir"
+    const ajouterAVoir = db.prepare(`INSERT OR IGNORE INTO watchlist (user_id, film_id)
+      SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM reviews WHERE user_id = ? AND film_id = ?)`);
+    const bilan = { ajoutes: 0, deja: 0, dates: 0, textes: 0, aVoir: 0, introuvables: [] };
 
-    for (let i = 0; i < lignes.length; i += 10) {
-      await Promise.all(lignes.slice(i, i + 10).map(async l => {
-        const r = await tmdb("/search/movie?language=fr-FR&query=" + encodeURIComponent(l.titre) + (l.annee ? "&year=" + l.annee : "")).catch(() => null);
-        const film = r && r.results[0];
-        if (!film) return bilan.introuvables.push(l);
-        copierFilm(film);
-        if (ajouter.run(me, film.id, l.note, l.vu, l.date).changes) {
-          bilan.ajoutes++;
-          if (l.vu) bilan.dates++;
-        } else {
-          bilan.deja++;
-          if (l.vu && ajouterDate.run(l.vu, me, film.id).changes) bilan.dates++;
-        }
-        if (l.vu) ajouterVision.run(me, film.id, l.note, l.vu);
-        retirerAVoir.run(me, film.id);
-      }));
-    }
+    const trouver = async l => {
+      const r = await tmdb("/search/movie?language=fr-FR&query=" + encodeURIComponent(l.titre) + (l.annee ? "&year=" + l.annee : "")).catch(() => null);
+      const film = r && r.results[0];
+      if (film) copierFilm(film);
+      return film;
+    };
+    // 10 recherches TMDB en parallèle à la fois
+    const parPaquets = async (liste, fn) => {
+      for (let i = 0; i < liste.length; i += 10) await Promise.all(liste.slice(i, i + 10).map(fn));
+    };
+
+    await parPaquets(lignes, async l => {
+      const film = await trouver(l);
+      if (!film) return bilan.introuvables.push(l);
+      if (ajouter.run(me, film.id, l.note, l.texte, l.vu, l.date).changes) {
+        bilan.ajoutes++;
+        if (l.vu) bilan.dates++;
+        if (l.texte) bilan.textes++;
+      } else {
+        bilan.deja++;
+        if (l.vu && ajouterDate.run(l.vu, me, film.id).changes) bilan.dates++;
+        if (l.texte && ajouterTexte.run(l.texte, me, film.id).changes) bilan.textes++;
+      }
+      if (l.vu) ajouterVision.run(me, film.id, l.note, l.vu);
+      retirerAVoir.run(me, film.id);
+    });
+    // après les notes, pour que la vérif "déjà noté" voie les films qu'on vient d'importer
+    await parPaquets(aVoir, async l => {
+      const film = await trouver(l);
+      if (film && ajouterAVoir.run(me, film.id, me, film.id).changes) bilan.aVoir++;
+    });
     res.render("import", { bilan, erreur: null });
   });
 });

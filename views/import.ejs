@@ -4,7 +4,7 @@
   <h1>Importer depuis Letterboxd</h1>
   <ol>
     <li>Sur Letterboxd : <b>Settings → Data → Export your data</b>.</li>
-    <li>Ouvre le ZIP reçu : prends <b>ratings.csv</b> (tes notes) et, si tu veux remplir ton journal, <b>diary.csv</b> (tes dates de visionnage).</li>
+    <li>Ouvre le ZIP reçu : prends <b>ratings.csv</b> (tes notes), et si tu veux, <b>diary.csv</b> (tes dates), <b>reviews.csv</b> (tes critiques) et <b>watchlist.csv</b> (tes films à voir).</li>
     <li>Envoie-les ici. Les films déjà notés sur SosoBox gardent leur note ; s'ils n'avaient pas de date, elle est ajoutée.</li>
   </ol>
 
@@ -27,8 +27,10 @@
 
   <form method="post" action="/import" enctype="multipart/form-data"
         onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Import en cours… (jusqu’à 1 minute)';">
-    <label>Fichier ratings.csv <input type="file" name="fichier" accept=".csv,text/csv" required></label>
-    <label>Fichier diary.csv <small>(facultatif)</small> <input type="file" name="journal" accept=".csv,text/csv"></label>
+    <label>ratings.csv <small>(tes notes)</small> <input type="file" name="fichier" accept=".csv,text/csv"></label>
+    <label>diary.csv <small>(tes dates, facultatif)</small> <input type="file" name="journal" accept=".csv,text/csv"></label>
+    <label>reviews.csv <small>(le texte de tes critiques, facultatif)</small> <input type="file" name="critiques" accept=".csv,text/csv"></label>
+    <label>watchlist.csv <small>(tes films à voir, facultatif)</small> <input type="file" name="aVoir" accept=".csv,text/csv"></label>
     <button>Importer</button>
   </form>
 
@@ -38,6 +40,8 @@
     <h2 class="etiquette">Import terminé</h2>
     <p><b><%= bilan.ajoutes %></b> films ajoutés · <b><%= bilan.deja %></b> déjà notés sur SosoBox · <b><%= bilan.introuvables.length %></b> introuvables</p>
     <p><b><%= bilan.dates %></b> films ont reçu une date et apparaissent dans ton journal.</p>
+    <% if (bilan.textes) { %><p><b><%= bilan.textes %></b> critiques importées.</p><% } %>
+    <% if (bilan.aVoir) { %><p><b><%= bilan.aVoir %></b> films ajoutés à ta liste « À voir ».</p><% } %>
     <% if (bilan.introuvables.length > 0) { %>
       <p>Ceux-là, ajoute-les à la main avec la recherche :</p>
       <ul>
