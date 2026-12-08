@@ -127,10 +127,12 @@
         <% } %>
         <ul class="acteurs-liste">
           <% for (const a of acteurs) { %>
-            <li>
-              <img src="<%= a.photo ? 'https://image.tmdb.org/t/p/w185' + a.photo : '/avatar-defaut.svg' %>" alt="">
-              <b><%= a.nom %></b>
-              <small><%= a.films %> films</small>
+              <li>
+              <a href="/personnes/<%= a.person_id %>">
+                <img src="<%= a.photo ? 'https://image.tmdb.org/t/p/w185' + a.photo : '/avatar-defaut.svg' %>" alt="">
+                <b><%= a.nom %></b>
+                <small><%= a.films %> films</small>
+              </a>
             </li>
           <% } %>
         </ul>
