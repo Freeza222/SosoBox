@@ -14,6 +14,10 @@
   font-display: swap;
 }
 
+/* fiche film : tout le texte en DM Serif */
+.page-film { font-family: "DM Serif SosoBox", serif; }
+.page-film b, .page-film strong, .page-film h2, .page-film h3, .page-film button { font-weight: 400; }
+
 :root {
   --fond: #1f0f40;
   --carte: #2A1E4D;

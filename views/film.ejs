@@ -1,5 +1,7 @@
 <%- include('partials/header') %>
 
+<div class="page-film">
+
 <% const real = film.credits.crew.find(p => p.job === "Director"); %>
 <section class="hero-film">
   <div class="film-banniere" <% if (film.backdrop_path) { %>style="background-image: url('https://image.tmdb.org/t/p/w1280<%= film.backdrop_path %>')"<% } %>></div>
@@ -157,6 +159,6 @@
     </li>
   <% } %>
 </ul>
+</div>
 <script src="/glisser.js"></script>
-
 <%- include('partials/footer') %>
