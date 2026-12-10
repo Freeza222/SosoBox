@@ -3,7 +3,7 @@ const annee = f => Number((f.release_date || "").slice(0, 4)) || 0;
 const ANIMATION = 16; // id TMDB du genre « Animation »
 const anime = f => f.genres.some(g => g.id === ANIMATION);
 
-// → { temp: 0..100, cases: Année, Type, Réal., Casting, puis { lab: "Genres", pastilles: [...] } }
+// → { temp: 0..100, cases: Année, Type, Réal., Casting, puis { lab: "Acteurs"|"Genres", pastilles: [...] } }
 function comparer(cible, essai) {
   const trouve = cible.id === essai.id;
   const reals = f => f.credits.crew.filter(p => p.job === "Director");
@@ -32,8 +32,10 @@ function comparer(cible, essai) {
     { lab: "Année", val: annee(essai) + (ecart > 0 ? " ↑" : ecart < 0 ? " ↓" : ""), etat: etat(ecart === 0, Math.abs(ecart) <= 5) },
     { lab: "Type", val: anime(essai) ? "Animé" : "Réel", etat: etat(anime(essai) === anime(cible), false) },
     { lab: "Réal.", val: nom(reals(essai)[0]), etat: etat(memeReal, false) },
-    { lab: "Casting", val: acteursCommuns.length ? nom(acteursCommuns[0]) + (acteursCommuns.length > 1 ? " +" + (acteursCommuns.length - 1) : "") : "—",
+    { lab: "Casting", val: acteursCommuns.length ? acteursCommuns.length + " commun" + (acteursCommuns.length > 1 ? "s" : "") : "—",
       etat: etat(acteursCommuns.length >= 3, acteursCommuns.length > 0) },
+    // tous les acteurs en commun, en entier (la case Casting n'a que le compte)
+    { lab: "Acteurs", pastilles: acteursCommuns.map(p => ({ nom: p.name, ok: true })) },
     // genres un par un : doré si le film mystère l'a aussi (l'animation est déjà dans « Type »)
     { lab: "Genres", pastilles: essai.genres.filter(g => g.id !== ANIMATION).map(g => ({ nom: g.name, ok: trouve || idsGenres.has(g.id) })) },
   ];
@@ -59,7 +61,7 @@ if (require.main === module) {
     belongs_to_collection: saga ? { id: saga } : null,
   });
   const etats = r => r.cases.filter(c => c.etat).map(c => c.etat);
-  const pastilles = r => r.cases.find(c => c.pastilles).pastilles;
+  const pastilles = (r, lab = "Genres") => r.cases.find(c => c.lab === lab).pastilles;
 
   const interstellar = film(1, 2014, [878, 18], 10, [100, 101, 102]);
   const inception = film(2, 2010, [878, 28], 10, [101, 200]);
@@ -74,10 +76,13 @@ if (require.main === module) {
   assert.strictEqual(i.temp, 60);
   assert.deepStrictEqual(etats(i), ["mi", "oui", "oui", "mi"]);              // Année, Type, Réal., Casting
   assert.deepStrictEqual(pastilles(i), [{ nom: "G878", ok: true }, { nom: "G28", ok: false }]);
+  assert.strictEqual(i.cases[3].val, "1 commun");
+  assert.deepStrictEqual(pastilles(i, "Acteurs"), [{ nom: "Acteur 101", ok: true }]);
 
   const t = comparer(interstellar, titanic);
   assert.strictEqual(t.temp, 6);
   assert.deepStrictEqual(etats(t), ["non", "oui", "non", "non"]);
+  assert.deepStrictEqual(pastilles(t, "Acteurs"), []);
 
   const l = comparer(interstellar, roiLion);                                   // animé contre réel
   assert.strictEqual(l.cases[1].val, "Animé");
