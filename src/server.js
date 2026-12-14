@@ -417,10 +417,60 @@ app.get("/u/:username/a-voir", (req, res) => {
   res.render("films-vus", { profil, films, titre: "Watchlist de " + profil.username });
 });
 
+// Badges hors film du jour : tout se compte dans la base, rien à stocker
+const palier = (nom, desc, val, but) => ({ nom, desc, ok: val >= but, val: Math.min(val, but), but });
+function badgesFilms(id) {
+  const c = db.prepare(`SELECT
+    (SELECT COUNT(*) FROM reviews WHERE user_id = @id) AS notes,
+    (SELECT COUNT(*) FROM reviews WHERE user_id = @id AND trim(body) != '') AS critiques,
+    (SELECT COUNT(*) FROM reviews WHERE user_id = @id AND rating = 10) AS cinq,
+    (SELECT COUNT(*) FROM reviews WHERE user_id = @id AND rating = 1) AS demi,
+    (SELECT COUNT(*) FROM visionnages WHERE user_id = @id AND revu = 1) AS revus,
+    (SELECT COUNT(DISTINCT f.year / 10) FROM reviews r JOIN films f ON f.id = r.film_id WHERE r.user_id = @id AND f.year > 0) AS decennies,
+    (SELECT COUNT(*) FROM reviews r JOIN films f ON f.id = r.film_id WHERE r.user_id = @id AND f.year > 0 AND f.year < 1960) AS anciens,
+    (SELECT IFNULL(MAX(n), 0) FROM (SELECT COUNT(*) AS n FROM visionnages WHERE user_id = @id GROUP BY substr(watched_on, 1, 7))) AS mois,
+    (SELECT COUNT(*) FROM watchlist WHERE user_id = @id) AS envies,
+    (SELECT COUNT(*) FROM follows WHERE followed_id = @id) AS abonnes,
+    (SELECT COUNT(*) FROM follows WHERE follower_id = @id) AS abonnements,
+    (SELECT COUNT(*) FROM favorites WHERE user_id = @id) AS favoris,
+    (SELECT COUNT(*) FROM acteurs_favoris WHERE user_id = @id) AS acteurs`).get({ id });
+  return { notes: c.notes, sections: [
+    { titre: "Films", liste: [
+      palier("Premier pas", "Noter un film", c.notes, 1),
+      palier("Cinéphile en herbe", "Noter 50 films", c.notes, 50),
+      palier("Boulimique", "Noter 250 films", c.notes, 250),
+      palier("Cinémathèque", "Noter 1 000 films", c.notes, 1000),
+      palier("Marathon", "Voir 10 films dans le même mois", c.mois, 10),
+      palier("Encore une fois", "Revoir un film", c.revus, 1),
+      palier("Fidèle", "Revoir 10 films", c.revus, 10),
+      palier("Voyageur du temps", "Noter des films de 5 décennies", c.decennies, 5),
+      palier("Archéologue", "Noter un film d’avant 1960", c.anciens, 1),
+      palier("Coup de cœur", "Donner 5 étoiles", c.cinq, 1),
+      palier("Sans pitié", "Donner ½ étoile", c.demi, 1),
+      palier("Liste d’envies", "20 films dans sa watchlist", c.envies, 20),
+    ] },
+    { titre: "Critiques", liste: [
+      palier("Première critique", "Écrire une critique", c.critiques, 1),
+      palier("Plume", "Écrire 25 critiques", c.critiques, 25),
+      palier("Critique de cinéma", "Écrire 100 critiques", c.critiques, 100),
+    ] },
+    { titre: "Profil et amis", liste: [
+      palier("Top 4", "Choisir ses 4 films préférés", c.favoris, 4),
+      palier("Casting parfait", "Choisir ses 3 acteurs préférés", c.acteurs, 3),
+      palier("Curieux", "Suivre 5 personnes", c.abonnements, 5),
+      palier("Premier fan", "Avoir un abonné", c.abonnes, 1),
+      palier("Populaire", "Avoir 10 abonnés", c.abonnes, 10),
+    ] },
+  ] };
+}
+
 app.get("/u/:username/badges", (req, res) => {
   const profil = db.prepare("SELECT id, username FROM users WHERE username = ?").get(req.params.username);
   if (!profil) return res.status(404).send("Utilisateur introuvable");
-  res.render("badges", { profil, ...badges(partiesTrouvees([profil.id])) });
+  const jour = badges(partiesTrouvees([profil.id]));
+  const films = badgesFilms(profil.id);
+  const sections = [...films.sections, { titre: "Film du jour", liste: jour.liste }];
+  res.render("badges", { profil, sections, notes: films.notes, pts: jour.pts });
 });
 
 app.get("/u/:username/stats", (req, res) => {
