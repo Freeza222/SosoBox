@@ -12,7 +12,7 @@ const session = require("express-session");
 const app = express();
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 app.locals.aujourdhui = aujourdhui;
-const { annee, comparer, INDICES } = require("./jour");
+const { annee, comparer, INDICES, points, serie } = require("./jour");
 app.set("trust proxy", 1);
 
 db.exec("CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, data TEXT NOT NULL, expire INTEGER NOT NULL)");
@@ -852,6 +852,28 @@ async function filmDuJour() {
   return film;
 }
 
+// Points gagnés depuis `depuis` (inclus) par chaque joueur de `ids` : Map user_id → { total, films }
+// ponytail: relit tout l'historique des films trouvés (pour les séries) ; à mettre en cache si ça grossit
+function scoresDepuis(ids, depuis) {
+  const lignes = db.prepare(`
+    SELECT e.user_id, e.jour,
+      (SELECT COUNT(*) FROM jour_essais x WHERE x.user_id = e.user_id AND x.jour = e.jour) AS essais,
+      (SELECT GROUP_CONCAT(indice) FROM jour_indices i WHERE i.user_id = e.user_id AND i.jour = e.jour) AS indices
+    FROM jour_essais e
+    WHERE e.temp = 100 AND e.user_id IN (SELECT value FROM json_each(?))
+  `).all(JSON.stringify(ids));
+  const trouves = new Map(ids.map(id => [id, new Set()]));
+  for (const l of lignes) trouves.get(l.user_id).add(l.jour);
+  const scores = new Map(ids.map(id => [id, { total: 0, films: 0 }]));
+  for (const l of lignes) if (l.jour >= depuis) {
+    const p = points(l.essais, l.indices ? l.indices.split(",").map(Number) : [], serie(trouves.get(l.user_id), l.jour));
+    scores.get(l.user_id).total += p.total;
+    scores.get(l.user_id).films++;
+  }
+  return scores;
+}
+const lundi = j => { const d = new Date(j + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+
 app.get("/jour", async (req, res) => {
   if (!req.session.userId) return res.redirect("/login");
   const cible = await filmDuJour().catch(() => null);
@@ -872,16 +894,33 @@ app.get("/jour", async (req, res) => {
     valeur: ouverts.has(i) ? ind.valeur(cible) : null,
   }));
 
-  const classement = trouve ? db.prepare(`
-    SELECT u.username,
-      (SELECT COUNT(*) FROM jour_essais x WHERE x.user_id = e.user_id AND x.jour = e.jour) AS essais,
-      (SELECT COUNT(*) FROM jour_indices i WHERE i.user_id = e.user_id AND i.jour = e.jour) AS indices
-    FROM jour_essais e JOIN users u ON u.id = e.user_id
-    WHERE e.jour = ? AND e.temp = 100
-    ORDER BY essais, indices, e.created_at
-  `).all(jour) : [];
+  const periode = ["semaine", "mois"].includes(req.query.periode) ? req.query.periode : "jour";
+  let classement = [], mesPoints = null, maSemaine = 0;
+  if (trouve) {
+    const mesJours = new Set(db.prepare("SELECT jour FROM jour_essais WHERE user_id = ? AND temp = 100").all(me).map(r => r.jour));
+    mesPoints = points(essais.length, [...ouverts], serie(mesJours, jour));
+    maSemaine = scoresDepuis([me], lundi(jour)).get(me).total;
+    if (periode === "jour") {
+      // tous ceux qui ont trouvé aujourd'hui : le moins d'essais, puis le moins d'indices
+      classement = db.prepare(`
+        SELECT u.id, u.username,
+          (SELECT COUNT(*) FROM jour_essais x WHERE x.user_id = e.user_id AND x.jour = e.jour) AS essais,
+          (SELECT COUNT(*) FROM jour_indices i WHERE i.user_id = e.user_id AND i.jour = e.jour) AS indices
+        FROM jour_essais e JOIN users u ON u.id = e.user_id
+        WHERE e.jour = ? AND e.temp = 100
+        ORDER BY essais, indices, e.created_at
+      `).all(jour);
+      const scores = scoresDepuis(classement.map(c => c.id), jour);
+      for (const c of classement) c.points = scores.get(c.id).total;
+    } else {
+      // soi et les gens qu'on suit, par points cumulés depuis lundi ou le 1er du mois
+      const joueurs = db.prepare("SELECT id, username FROM users WHERE id = ? OR id IN (SELECT followed_id FROM follows WHERE follower_id = ?)").all(me, me);
+      const scores = scoresDepuis(joueurs.map(j => j.id), periode === "semaine" ? lundi(jour) : jour.slice(0, 8) + "01");
+      classement = joueurs.map(j => ({ ...j, ...scores.get(j.id) })).sort((a, b) => b.total - a.total || b.films - a.films);
+    }
+  }
 
-  res.render("jour", { pret: true, essais, trouve, numero, indices, nbIndices: ouverts.size, classement, anime, cible: trouve ? cible : null });
+  res.render("jour", { pret: true, essais, trouve, numero, indices, nbIndices: ouverts.size, classement, periode, mesPoints, maSemaine, anime, cible: trouve ? cible : null });
 });
 
 app.post("/jour/indice/:n", (req, res) => {

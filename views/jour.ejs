@@ -27,6 +27,20 @@
         </div>
       </section>
 
+      <section class="points">
+        <div class="points-total">
+          <small class="jour-label">Tes points du jour</small>
+          <b><%= mesPoints.total %></b>
+          <span>Semaine : <b><%= maSemaine %> pts</b></span>
+        </div>
+        <ul class="points-detail">
+          <li><span>Base</span><b>100</b></li>
+          <% if (mesPoints.essais) { %><li><span><%= essais.length - 1 %> essai<%= essais.length > 2 ? "s" : "" %> de plus</span><b class="moins">−<%= mesPoints.essais %></b></li><% } %>
+          <% if (mesPoints.indices) { %><li><span><%= nbIndices %> indice<%= nbIndices > 1 ? "s" : "" %></span><b class="moins">−<%= mesPoints.indices %></b></li><% } %>
+          <% if (mesPoints.bonus) { %><li><span>Série de <%= mesPoints.serie %> jours</span><b class="plus">+<%= mesPoints.bonus %></b></li><% } %>
+        </ul>
+      </section>
+
       <div class="carres" role="img" aria-label="Tes essais, du premier au dernier : <%= essais.slice().reverse().map(e => e.temp + ' degrés').join(', ') %>">
         <% essais.slice().reverse().forEach((e, i) => { %>
           <span style="--i: <%= i %>; background: <%= e.temp === 100 ? '#FFC94D' : couleur(e.temp) %>"></span>
@@ -34,14 +48,24 @@
       </div>
 
       <section>
-        <h2 class="etiquette">Classement du jour</h2>
+        <h2 class="etiquette">Classement</h2>
+        <nav class="onglets" aria-label="Période du classement">
+          <% for (const [id, lab] of [["jour", "Aujourd’hui"], ["semaine", "Semaine"], ["mois", "Mois"]]) { %>
+            <a href="/jour<%= id === 'jour' ? '' : '?periode=' + id %>" class="<%= periode === id ? 'actif' : '' %>"<%= periode === id ? ' aria-current=page' : '' %>><%= lab %></a>
+          <% } %>
+        </nav>
+        <% if (periode !== "jour") { %><p class="vide">Toi et les gens que tu suis, depuis <%= periode === "semaine" ? "lundi" : "le 1er du mois" %>.</p><% } %>
         <ol class="classement">
           <% classement.forEach((c, i) => { %>
             <li class="<%= c.username === user.username ? 'moi' : '' %>">
               <span class="rang"><%= i + 1 %></span>
               <img class="avatar-nav" src="/u/<%= encodeURIComponent(c.username) %>/avatar" alt="">
               <a href="/u/<%= encodeURIComponent(c.username) %>"><%= c.username %></a>
-              <span class="score"><%= c.essais %> essai<%= c.essais > 1 ? "s" : "" %> · <%= c.indices %> indice<%= c.indices > 1 ? "s" : "" %></span>
+              <% if (periode === "jour") { %>
+                <span class="score"><%= c.essais %> essai<%= c.essais > 1 ? "s" : "" %> · <%= c.indices %> indice<%= c.indices > 1 ? "s" : "" %> · <b><%= c.points %> pts</b></span>
+              <% } else { %>
+                <span class="score"><%= c.films %> film<%= c.films > 1 ? "s" : "" %> · <b><%= c.total %> pts</b></span>
+              <% } %>
             </li>
           <% }) %>
         </ol>

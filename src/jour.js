@@ -45,13 +45,30 @@ function comparer(cible, essai) {
 
 // Indices : débloqués après N essais, ouverts à la demande (un indice ouvert compte dans le classement)
 const INDICES = [
-  { seuil: 3, nom: "Genres", valeur: f => f.genres.map(g => g.name).join(", ") || "—" },
-  { seuil: 5, nom: "Un acteur", valeur: f => f.credits.cast[0]?.name || "—" },
-  { seuil: 7, nom: "Réalisateur", valeur: f => f.credits.crew.find(p => p.job === "Director")?.name || "—" },
-  { seuil: 10, nom: "Affiche floutée", image: true, valeur: f => f.poster_path },
+  { seuil: 3, cout: 5, nom: "Genres", valeur: f => f.genres.map(g => g.name).join(", ") || "—" },
+  { seuil: 5, cout: 10, nom: "Un acteur", valeur: f => f.credits.cast[0]?.name || "—" },
+  { seuil: 7, cout: 15, nom: "Réalisateur", valeur: f => f.credits.crew.find(p => p.job === "Director")?.name || "—" },
+  { seuil: 10, cout: 25, nom: "Affiche floutée", image: true, valeur: f => f.poster_path },
 ];
 
-module.exports = { annee, comparer, INDICES };
+// Points d'un film trouvé : 100, −8 par essai en plus, −coût de chaque indice (10 minimum),
+// puis +5 par jour de série d'affilée avant celui-ci (+30 maximum)
+function points(nbEssais, indices, serie) {
+  const essais = 8 * (nbEssais - 1);
+  const ind = indices.reduce((s, n) => s + (INDICES[n]?.cout || 0), 0);
+  const bonus = Math.min(30, 5 * (serie - 1));
+  return { essais, indices: ind, serie, bonus, total: Math.max(10, 100 - essais - ind) + bonus };
+}
+
+// Nombre de jours trouvés d'affilée jusqu'à `jour` inclus (jours au format AAAA-MM-JJ)
+const veille = j => new Date(Date.parse(j + "T00:00:00Z") - 864e5).toISOString().slice(0, 10);
+function serie(trouves, jour) {
+  let n = 0;
+  for (let j = jour; trouves.has(j); j = veille(j)) n++;
+  return n;
+}
+
+module.exports = { annee, comparer, INDICES, points, serie };
 
 // Auto-test : node src/jour.js
 if (require.main === module) {
@@ -99,5 +116,14 @@ if (require.main === module) {
 
   assert.strictEqual(INDICES[0].valeur(interstellar), "G878, G18");
   assert.strictEqual(INDICES[2].valeur(inception), "Réal 10");
+
+  assert.strictEqual(points(1, [], 1).total, 100);
+  assert.strictEqual(points(4, [0, 1], 5).total, 100 - 24 - 15 + 20);      // 81
+  assert.strictEqual(points(20, [0, 1, 2, 3], 1).total, 10);               // plancher
+  assert.strictEqual(points(1, [], 30).bonus, 30);                         // bonus plafonné
+  const jours = new Set(["2026-02-27", "2026-02-28", "2026-03-01", "2026-03-03"]);
+  assert.strictEqual(serie(jours, "2026-03-01"), 3);                       // passe le changement de mois
+  assert.strictEqual(serie(jours, "2026-03-03"), 1);
+  assert.strictEqual(serie(jours, "2026-03-02"), 0);
   console.log("jour.js : OK");
 }
