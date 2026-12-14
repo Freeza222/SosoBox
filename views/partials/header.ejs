@@ -37,8 +37,27 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         <% if (nbNotifs > 0) { %><span class="pastille"><%= nbNotifs > 9 ? "9+" : nbNotifs %></span><% } %>
       </a>
-      <a href="/u/<%= encodeURIComponent(user.username) %>"><img class="avatar-nav" src="/u/<%= encodeURIComponent(user.username) %>/avatar" alt="Mon profil"></a>
-      <a href="/u/<%= encodeURIComponent(user.username) %>"><%= user.username %></a>
+      <% const moi = "/u/" + encodeURIComponent(user.username); %>
+      <details class="menu-profil">
+        <summary aria-label="Menu du profil">
+          <img class="avatar-nav" src="<%= moi %>/avatar" alt="">
+          <span><%= user.username %></span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <nav class="bulle-profil" aria-label="Menu du profil">
+          <div class="bulle-tete">
+            <b><%= user.username %></b>
+            <small><%= user.nb_films %> film<%= user.nb_films > 1 ? "s" : "" %> · <%= user.nb_abonnes %> abonné<%= user.nb_abonnes > 1 ? "s" : "" %></small>
+          </div>
+          <a href="<%= moi %>">Mon profil</a>
+          <a href="<%= moi %>/a-voir">Watchlist</a>
+          <a href="<%= moi %>/films">Tous mes films</a>
+          <a href="<%= moi %>/badges">SosoBadges</a>
+          <a href="<%= moi %>/stats">Statistiques</a>
+          <a href="/import">Importer Letterboxd</a>
+          <form method="post" action="/logout"><button>Se déconnecter</button></form>
+        </nav>
+      </details>
     <% } else { %>
       <a href="/login">Connexion</a>
       <a href="/register">Inscription</a>
@@ -68,6 +87,13 @@
 </nav>
 
 <script>
+  // la bulle du profil se ferme au clic ailleurs ou avec Échap
+  const menuProfil = document.querySelector(".menu-profil");
+  if (menuProfil) {
+    document.addEventListener("click", e => { if (!menuProfil.contains(e.target)) menuProfil.open = false; });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && menuProfil.open) { menuProfil.open = false; menuProfil.querySelector("summary").focus(); } });
+  }
+
   const pile = JSON.parse(sessionStorage.getItem("pile") || "[]");
   const ici = location.pathname + location.search;
     const dessus = pile[pile.length - 1] || "";
