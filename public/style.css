@@ -100,20 +100,26 @@ img { max-width: 100%; }
 .dock { display: none; }
 
 /* bulle du profil (PC) */
-.menu-profil { position: relative; }
-.menu-profil summary { list-style: none; display: flex; align-items: center; gap: .5rem; padding: 3px 10px 3px 3px; border-radius: 999px; border: 1px solid transparent; color: #fff; font-weight: bold; cursor: pointer; }
-.menu-profil summary::-webkit-details-marker { display: none; }
-.menu-profil summary:hover, .menu-profil[open] summary { background: rgba(255, 255, 255, .1); }
-.menu-profil[open] summary { border-color: #FFC94D; }
-.menu-profil[open] summary svg { transform: rotate(180deg); }
-.menu-profil summary svg { transition: transform .2s; }
+/* sa propre pastille en verre, détachée de la barre, en haut à droite */
+.bulle-compte { position: fixed; top: 16px; right: 20px; z-index: 11; }
+.bulle-compte summary { list-style: none; display: flex; align-items: center; gap: .5rem; padding: .5rem .9rem .5rem .5rem; border-radius: 999px; color: #fff; font-weight: bold; cursor: pointer;
+  background: rgba(20, 10, 45, .25); border: 1px solid rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .35), 0 10px 30px rgba(0, 0, 0, .4); }
+/* écran moyen : la barre se pousse à gauche pour laisser la place à la pastille */
+@media (min-width: 601px) and (max-width: 1300px) { body:has(.bulle-compte) .barre { margin-left: 1rem; margin-right: 220px; } }
+.bulle-compte summary::-webkit-details-marker { display: none; }
+.bulle-compte summary:hover, .bulle-compte[open] summary { background: rgba(60, 40, 110, .55); }
+.bulle-compte[open] summary { border-color: #FFC94D; }
+.bulle-compte[open] summary svg { transform: rotate(180deg); }
+.bulle-compte summary svg { transition: transform .2s; }
 .bulle-profil { position: absolute; top: calc(100% + 12px); right: 0; z-index: 20; width: 250px; padding: 8px; border-radius: 18px; background: var(--carte); border: 1px solid var(--bordure); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); display: flex; flex-direction: column; animation: bulle-entrer .15s ease-out; }
 .bulle-profil::before { content: ""; position: absolute; top: -7px; right: 24px; width: 12px; height: 12px; background: var(--carte); border-left: 1px solid var(--bordure); border-top: 1px solid var(--bordure); transform: rotate(45deg); }
 .bulle-tete { display: flex; flex-direction: column; padding: 8px 12px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--bordure); }
 .bulle-tete b { color: #fff; }
 .bulle-tete small { color: #A99BE0; }
-.compte .bulle-profil a, .bulle-profil button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #fff; font-weight: normal; text-decoration: none; }
-.compte .bulle-profil a:hover, .bulle-profil button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.bulle-profil a, .bulle-profil button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: #fff; font-weight: normal; text-decoration: none; }
+.bulle-profil a:hover, .bulle-profil button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
 .bulle-profil form { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--bordure); }
 .bulle-profil button { width: 100%; border: 0; background: transparent; color: #FF9C7A; font: inherit; cursor: pointer; }
 @keyframes bulle-entrer { from { opacity: 0; transform: translateY(-6px); } }
@@ -591,7 +597,7 @@ a.case-vide:hover { border-color: var(--lien); background: var(--carte); }
     /* barre du haut réduite au logo (et au retour) */
   .barre .barre-gauche, .barre .barre-droite { display: none; }
   .barre .compte a:not(.cloche) { display: none; }
-  .menu-profil { display: none; } /* sur téléphone, le dock a déjà le profil */
+  .bulle-compte { display: none; } /* sur téléphone, le dock a déjà le profil */
 
   /* dock en bas de l'écran */
   body { padding-bottom: 6rem; }
