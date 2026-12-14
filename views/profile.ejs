@@ -150,6 +150,11 @@
         <span class="lien-texte">Tous mes films<small><%= total %> films vus</small></span>
         <span class="lien-fin">›</span>
       </a>
+      <a href="/u/<%= encodeURIComponent(profil.username) %>/badges">
+        <span class="lien-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span>
+        <span class="lien-texte">Badges<small>Le film du jour</small></span>
+        <span class="lien-fin">›</span>
+      </a>
       <a href="/u/<%= encodeURIComponent(profil.username) %>/stats">
         <span class="lien-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
         <span class="lien-texte">Statistiques<small>Tes chiffres</small></span>

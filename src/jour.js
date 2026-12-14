@@ -68,7 +68,37 @@ function serie(trouves, jour) {
   return n;
 }
 
-module.exports = { annee, comparer, INDICES, points, serie };
+// Badges d'un joueur, tirés de ses films trouvés : parties = [{ jour, essais, indices: [n…] }]
+function badges(parties) {
+  const jours = new Set(parties.map(p => p.jour));
+  let pts = 0, record = 0, premier = 0, sansIndice = 0;
+  for (const p of parties) {
+    const s = serie(jours, p.jour);
+    pts += points(p.essais, p.indices, s).total;
+    record = Math.max(record, s);
+    if (p.essais === 1) premier++;
+    if (p.indices.length === 0) sansIndice++;
+  }
+  const b = (nom, desc, val, but) => ({ nom, desc, ok: val >= but, val: Math.min(val, but), but });
+  return {
+    pts, record, trouves: parties.length,
+    liste: [
+      b("Premier film", "Trouver un film du jour", parties.length, 1),
+      b("Habitué", "Trouver 10 films", parties.length, 10),
+      b("Cinéphile", "Trouver 50 films", parties.length, 50),
+      b("Légende", "Trouver 100 films", parties.length, 100),
+      b("Du premier coup", "Trouver un film en 1 essai", premier, 1),
+      b("Voyant", "Trouver 5 films en 1 essai", premier, 5),
+      b("Sans filet", "Trouver 10 films sans indice", sansIndice, 10),
+      b("Une semaine", "Série de 7 jours", record, 7),
+      b("Un mois", "Série de 30 jours", record, 30),
+      b("Mille points", "Gagner 1 000 points", pts, 1000),
+      b("Cinq mille", "Gagner 5 000 points", pts, 5000),
+    ],
+  };
+}
+
+module.exports = { annee, comparer, INDICES, points, serie, badges };
 
 // Auto-test : node src/jour.js
 if (require.main === module) {
@@ -125,5 +155,14 @@ if (require.main === module) {
   assert.strictEqual(serie(jours, "2026-03-01"), 3);                       // passe le changement de mois
   assert.strictEqual(serie(jours, "2026-03-03"), 1);
   assert.strictEqual(serie(jours, "2026-03-02"), 0);
+
+  const bg = badges([{ jour: "2026-03-01", essais: 1, indices: [] }, { jour: "2026-03-02", essais: 3, indices: [0] }]);
+  assert.strictEqual(bg.pts, 100 + (100 - 16 - 5 + 5));
+  assert.strictEqual(bg.record, 2);
+  const parNom = Object.fromEntries(bg.liste.map(x => [x.nom, x]));
+  assert.ok(parNom["Premier film"].ok && parNom["Du premier coup"].ok);
+  assert.deepStrictEqual([parNom["Habitué"].ok, parNom["Habitué"].val], [false, 2]);
+  assert.strictEqual(parNom["Sans filet"].val, 1);
+  assert.strictEqual(badges([]).liste.filter(x => x.ok).length, 0);
   console.log("jour.js : OK");
 }

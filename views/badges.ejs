@@ -1,0 +1,33 @@
+<%- include("partials/header") %>
+<% const ok = liste.filter(b => b.ok).length; %>
+
+<div class="badges-page">
+  <h1>Badges de <%= profil.username %></h1>
+
+  <div class="badges-stats">
+    <div><b class="or"><%= pts.toLocaleString("fr-FR") %></b><small>points</small></div>
+    <div><b><%= trouves %></b><small>film<%= trouves > 1 ? "s" : "" %> trouvé<%= trouves > 1 ? "s" : "" %></small></div>
+    <div><b><%= record %></b><small>série record</small></div>
+  </div>
+
+  <h2 class="etiquette"><%= ok %> sur <%= liste.length %> débloqués</h2>
+  <ul class="badges-grille">
+    <% for (const b of liste) { %>
+      <li class="badge<%= b.ok ? ' ok' : '' %>">
+        <span class="badge-rond" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><% if (b.ok) { %><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/><% } else { %><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/><% } %></svg>
+        </span>
+        <b><%= b.nom %></b>
+        <small><%= b.desc %></small>
+        <% if (!b.ok) { %>
+          <span class="badge-barre" role="img" aria-label="<%= b.val %> sur <%= b.but %>"><span style="width: <%= b.val / b.but * 100 %>%"></span></span>
+          <small class="badge-compte"><%= b.val %> / <%= b.but %></small>
+        <% } else { %>
+          <span class="sr-only">Débloqué</span>
+        <% } %>
+      </li>
+    <% } %>
+  </ul>
+</div>
+
+<%- include("partials/footer") %>

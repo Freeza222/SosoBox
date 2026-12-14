@@ -1206,3 +1206,22 @@ a.acteur { color: var(--texte); text-decoration: none; }
 
 .choix-bannieres { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .choix-bannieres img { aspect-ratio: 16 / 9; }
+/* page des badges */
+.badges-page { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+.badges-page h1 { margin: 0; font-family: "Playfair SosoBox", serif; font-style: italic; font-weight: 900; color: #fff; }
+.badges-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.badges-stats div { display: flex; flex-direction: column; align-items: center; padding: .8rem .5rem; border-radius: 14px; background: var(--carte); }
+.badges-stats b { font-family: "DM Serif SosoBox", serif; font-weight: 400; font-size: 1.8rem; color: #fff; }
+.badges-stats b.or { color: #FFC94D; }
+.badges-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.badge { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: 1rem .7rem; border-radius: 14px; background: var(--carte); border: 1px solid var(--bordure); text-align: center; }
+.badge b { color: #fff; }
+.badge small { font-size: .8rem; }
+.badge-rond { width: 52px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--lien); color: var(--lien); }
+.badge-rond svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.badge.ok { border-color: #FFC94D; }
+.badge.ok .badge-rond { background: #FFC94D; border: 0; color: #1f0f40; }
+.badge.ok .badge-rond svg { fill: currentColor; }
+.badge-barre { width: 100%; height: 6px; margin-top: .3rem; border-radius: 3px; background: var(--bordure); overflow: hidden; }
+.badge-barre span { display: block; height: 100%; background: var(--lien); }
+.badge-compte { color: var(--lien); }

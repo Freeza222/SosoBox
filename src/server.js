@@ -12,7 +12,7 @@ const session = require("express-session");
 const app = express();
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 app.locals.aujourdhui = aujourdhui;
-const { annee, comparer, INDICES, points, serie } = require("./jour");
+const { annee, comparer, INDICES, points, serie, badges } = require("./jour");
 app.set("trust proxy", 1);
 
 db.exec("CREATE TABLE IF NOT EXISTS sessions (sid TEXT PRIMARY KEY, data TEXT NOT NULL, expire INTEGER NOT NULL)");
@@ -412,6 +412,12 @@ app.get("/u/:username/a-voir", (req, res) => {
     ORDER BY w.created_at DESC
   `).all(profil.id);
   res.render("films-vus", { profil, films, titre: "Watchlist de " + profil.username });
+});
+
+app.get("/u/:username/badges", (req, res) => {
+  const profil = db.prepare("SELECT id, username FROM users WHERE username = ?").get(req.params.username);
+  if (!profil) return res.status(404).send("Utilisateur introuvable");
+  res.render("badges", { profil, ...badges(partiesTrouvees([profil.id])) });
 });
 
 app.get("/u/:username/stats", (req, res) => {
@@ -852,21 +858,27 @@ async function filmDuJour() {
   return film;
 }
 
-// Points gagnés depuis `depuis` (inclus) par chaque joueur de `ids` : Map user_id → { total, films }
-// ponytail: relit tout l'historique des films trouvés (pour les séries) ; à mettre en cache si ça grossit
-function scoresDepuis(ids, depuis) {
-  const lignes = db.prepare(`
+// Tous les films du jour trouvés par les joueurs de `ids` : [{ user_id, jour, essais, indices: [n…] }]
+function partiesTrouvees(ids) {
+  return db.prepare(`
     SELECT e.user_id, e.jour,
       (SELECT COUNT(*) FROM jour_essais x WHERE x.user_id = e.user_id AND x.jour = e.jour) AS essais,
       (SELECT GROUP_CONCAT(indice) FROM jour_indices i WHERE i.user_id = e.user_id AND i.jour = e.jour) AS indices
     FROM jour_essais e
     WHERE e.temp = 100 AND e.user_id IN (SELECT value FROM json_each(?))
-  `).all(JSON.stringify(ids));
+    ORDER BY e.jour
+  `).all(JSON.stringify(ids)).map(l => ({ ...l, indices: l.indices ? l.indices.split(",").map(Number) : [] }));
+}
+
+// Points gagnés depuis `depuis` (inclus) par chaque joueur de `ids` : Map user_id → { total, films }
+// ponytail: relit tout l'historique des films trouvés (pour les séries) ; à mettre en cache si ça grossit
+function scoresDepuis(ids, depuis) {
+  const lignes = partiesTrouvees(ids);
   const trouves = new Map(ids.map(id => [id, new Set()]));
   for (const l of lignes) trouves.get(l.user_id).add(l.jour);
   const scores = new Map(ids.map(id => [id, { total: 0, films: 0 }]));
   for (const l of lignes) if (l.jour >= depuis) {
-    const p = points(l.essais, l.indices ? l.indices.split(",").map(Number) : [], serie(trouves.get(l.user_id), l.jour));
+    const p = points(l.essais, l.indices, serie(trouves.get(l.user_id), l.jour));
     scores.get(l.user_id).total += p.total;
     scores.get(l.user_id).films++;
   }
