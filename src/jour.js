@@ -34,8 +34,9 @@ function comparer(cible, essai) {
     { lab: "Réal.", val: nom(reals(essai)[0]), etat: etat(memeReal, false) },
     { lab: "Casting", val: acteursCommuns.length ? acteursCommuns.length + " commun" + (acteursCommuns.length > 1 ? "s" : "") : "—",
       etat: etat(acteursCommuns.length >= 3, acteursCommuns.length > 0) },
-    // tous les acteurs en commun, en entier (la case Casting n'a que le compte)
-    { lab: "Acteurs", pastilles: acteursCommuns.map(p => ({ nom: p.name, ok: true })) },
+    // les 3 acteurs en commun les plus connus (popularité TMDB), en entier ; la case Casting a le compte total
+    { lab: "Acteurs", pastilles: [...acteursCommuns].sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+      .slice(0, 3).map(p => ({ nom: p.name, ok: true })) },
     // genres un par un : doré si le film mystère l'a aussi (l'animation est déjà dans « Type »)
     { lab: "Genres", pastilles: essai.genres.filter(g => g.id !== ANIMATION).map(g => ({ nom: g.name, ok: trouve || idsGenres.has(g.id) })) },
   ];
@@ -83,6 +84,13 @@ if (require.main === module) {
   assert.strictEqual(t.temp, 6);
   assert.deepStrictEqual(etats(t), ["non", "oui", "non", "non"]);
   assert.deepStrictEqual(pastilles(t, "Acteurs"), []);
+
+  const pop = (id, p) => ({ id, name: "Acteur " + id, popularity: p });
+  const a = film(5, 2000, [], 1, []), b = film(6, 2000, [], 2, []);
+  a.credits.cast = b.credits.cast = [pop(1, 5), pop(2, 50), pop(3, 1), pop(4, 20)];
+  const ab = comparer(a, b);
+  assert.strictEqual(ab.cases[3].val, "4 communs");
+  assert.deepStrictEqual(pastilles(ab, "Acteurs").map(p => p.nom), ["Acteur 2", "Acteur 4", "Acteur 1"]);
 
   const l = comparer(interstellar, roiLion);                                   // animé contre réel
   assert.strictEqual(l.cases[1].val, "Animé");
