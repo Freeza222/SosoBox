@@ -1,80 +1,112 @@
 <%- include('partials/header') %>
 
 <div class="page-film">
-
 <% const real = film.credits.crew.find(p => p.job === "Director"); %>
-<section class="hero-film">
-  <div class="film-banniere" <% if (film.backdrop_path) { %>style="background-image: url('https://image.tmdb.org/t/p/w1280<%= film.backdrop_path %>')"<% } %>></div>
-  <div class="hero-contenu">
-    <% if (film.poster_path) { %>
-      <img class="film-affiche" src="https://image.tmdb.org/t/p/w342<%= film.poster_path %>" alt="">
-    <% } %>
+<% const etoiles = r => "★".repeat(Math.floor(r / 2)) + (r % 2 ? "½" : ""); %>
+<% const duree = film.runtime ? Math.floor(film.runtime / 60) + " h " + String(film.runtime % 60).padStart(2, "0") : ""; %>
+<div class="film-fond" aria-hidden="true" <% if (film.backdrop_path) { %>style="background-image: url('https://image.tmdb.org/t/p/w1280<%= film.backdrop_path %>')"<% } %>></div>
 
-    <div class="film-infos">
-      <div class="genres">
-        <% for (const g of film.genres) { %><span class="genre"><%= g.name %></span><% } %>
-        <% if (film.runtime) { %><span class="genre"><%= Math.floor(film.runtime / 60) %> h <%= String(film.runtime % 60).padStart(2, "0") %></span><% } %>
+<section class="film-tete">
+  <% if (film.poster_path) { %>
+    <img class="film-affiche" src="https://image.tmdb.org/t/p/w342<%= film.poster_path %>" alt="">
+  <% } %>
+
+  <div class="film-infos">
+    <h1><%= film.title %></h1>
+    <p class="film-meta"><%= (film.release_date || "").slice(0, 4) %><% if (real) { %> · <a class="lien-artiste" href="/personnes/<%= real.id %>"><%= real.name %></a><% } %><% if (duree) { %> · <%= duree %><% } %></p>
+  </div>
+
+  <div class="film-texte">
+    <% if (film.tagline) { %><p class="film-accroche"><%= film.tagline %></p><% } %>
+    <p class="synopsis" id="synopsis"><%= film.overview %></p>
+    <button type="button" class="voir-plus" aria-controls="synopsis" aria-expanded="false" hidden>Voir plus</button>
+    <div class="genres">
+      <% for (const g of film.genres) { %><span class="genre"><%= g.name %></span><% } %>
+    </div>
+    <% const fr = (film["watch/providers"]?.results || {}).FR; %>
+    <% if (fr && fr.flatrate) { %>
+      <div class="ou-voir">
+        <span>Disponible sur</span>
+        <% for (const p of fr.flatrate) { %>
+          <a href="<%= fr.link %>" target="_blank" rel="noopener" title="<%= p.provider_name %>"><img src="https://image.tmdb.org/t/p/w92<%= p.logo_path %>" alt="<%= p.provider_name %>"></a>
+        <% } %>
       </div>
-      <h1><%= film.title %></h1>
-            <p><%= (film.release_date || "").slice(0, 4) %><% if (real) { %> · réalisé par <a class="lien-artiste" href="/personnes/<%= real.id %>"><%= real.name %></a><% } %></p>
+    <% } else { %>
+      <p class="ou-voir">Pas en streaming en France pour l’instant.</p>
+    <% } %>
+  </div>
 
-            <% const fr = (film["watch/providers"]?.results || {}).FR; %>
-      <% if (fr && fr.flatrate) { %>
-        <div class="ou-voir">
-          <span>Disponible sur</span>
-          <% for (const p of fr.flatrate) { %>
-            <a href="<%= fr.link %>" target="_blank" rel="noopener" title="<%= p.provider_name %>">
-              <img src="https://image.tmdb.org/t/p/w92<%= p.logo_path %>" alt="<%= p.provider_name %>">
-            </a>
-          <% } %>
-          <small>Source : JustWatch</small>
-        </div>
-      <% } else { %>
-        <p class="ou-voir"><span>Pas en streaming en France pour l'instant.</span></p>
-      <% } %>
-
-      <% if (user) { %>
-        <div class="barre-film">
-          <button type="button" onclick="document.getElementById('avis').showModal()"><%= monAvis ? "Modifier mon avis" : "Noter ce film" %></button>
+  <aside class="film-cote">
+    <% if (user) { %>
+      <div class="film-actions">
+        <div class="actions-trio">
+          <button type="button" class="action <%= monAvis ? 'fait' : '' %>" onclick="document.getElementById('avis').showModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <%= monAvis ? "Vu" : "Noter" %>
+          </button>
           <% if (favori || nbFavoris < 4) { %>
             <form method="post" action="/films/<%= film.id %>/favori">
-              <button class="secondaire"><%= favori ? "★ Retirer des favoris" : "☆ Ajouter aux favoris" %></button>
+              <button class="action <%= favori ? 'fait coeur' : '' %>" aria-pressed="<%= !!favori %>">
+                <svg viewBox="0 0 24 24" fill="<%= favori ? 'currentColor' : 'none' %>" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>
+                Favori
+              </button>
             </form>
           <% } else { %>
-            <a class="pilule" href="/u/<%= encodeURIComponent(user.username) %>">4 favoris max · gérer mes favoris</a>
+            <a class="action" href="/u/<%= encodeURIComponent(user.username) %>" title="4 favoris max : gère-les depuis ton profil">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>
+              4 max
+            </a>
           <% } %>
           <form method="post" action="/films/<%= film.id %>/a-voir">
-            <button class="secondaire"><%= aVoir ? "Déjà dans ma Watchlist" : "+ Watchlist" %></button>
+            <button class="action <%= aVoir ? 'fait bleu' : '' %>" aria-pressed="<%= !!aVoir %>">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              À voir
+            </button>
           </form>
         </div>
-      <% } else { %>
-        <p><a href="/login">Connecte-toi</a> pour noter ce film.</p>
-      <% } %>
+        <button type="button" class="action-ligne" onclick="document.getElementById('avis').showModal()">
+          <% if (monAvis) { %><span class="etoiles"><%= etoiles(monAvis.rating) %></span><span>Modifier mon avis</span>
+          <% } else { %><span class="etoiles vides">★★★★★</span><span>Noter ou critiquer</span><% } %>
+        </button>
+      </div>
+    <% } else { %>
+      <a class="bouton" href="/login">Connecte-toi pour noter</a>
+    <% } %>
+
+    <%
+      const cols = [];
+      for (let k = 1; k <= 5; k++) {
+        const entiers = repartition[2 * k], demis = repartition[2 * k - 1];
+        cols.push({ poids: entiers + demis / 2, nb: entiers + demis });
+      }
+      const maxNb = Math.max(1, ...cols.map(c => c.nb));
+    %>
+    <div class="film-note">
+      <div>
+        <small class="note-lab">Note SosoBox</small>
+        <div class="note-chiffre"><b><%= moy ? (moy / 2).toFixed(1).replace(".", ",") : "–" %></b> <span><%= avis.length %> avis</span></div>
+        <small class="note-tmdb">TMDB <%= film.vote_count ? (film.vote_average / 2).toFixed(1).replace(".", ",") + " · " + film.vote_count.toLocaleString("fr-FR") + " votes" : "–" %></small>
+      </div>
+      <div class="histo" role="img" aria-label="Répartition des notes, de 1 à 5 étoiles">
+        <% cols.forEach((c, i) => { %><span class="<%= c.nb && i >= 3 ? 'haut' : '' %>" style="height: <%= Math.max(6, Math.round(c.poids / maxNb * 100)) %>%"></span><% }) %>
+      </div>
     </div>
 
-    <div class="film-note verre">
-      <div class="note-lab">SosoBox</div>
-        <div><b><%= moy ? (moy / 2).toFixed(1).replace(".", ",") : "–" %></b> / 5 · <%= avis.length %> avis</div>
-                <%
-        const cols = [];
-        for (let k = 1; k <= 5; k++) {
-          const entiers = repartition[2 * k];     // k étoiles pile
-          const demis = repartition[2 * k - 1];   // k - 0,5 étoile
-          cols.push({ poids: entiers + demis / 2, nb: entiers + demis });
-        }
-        const maxNb = Math.max(1, ...cols.map(c => c.nb));
-      %>
-      <div class="histo" role="img" aria-label="Répartition des notes, de 1 à 5 étoiles">
-        <% cols.forEach((c, i) => { %>
-          <span class="<%= i >= 3 ? 'haut' : '' %>" style="height: <%= Math.max(4, Math.round(c.poids / maxNb * 100)) %>%"></span>
-        <% }) %>
+    <% if (amis.length > 0) { %>
+      <div class="film-amis">
+        <small class="note-lab">Tes amis l’ont vu</small>
+        <ul class="amis">
+          <% for (const a of amis) { %>
+            <li>
+              <img class="mini-avatar" src="/u/<%= encodeURIComponent(a.username) %>/avatar" alt="">
+              <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a>
+              <span class="etoiles"><%= etoiles(a.rating) %></span>
+            </li>
+          <% } %>
+        </ul>
       </div>
-      <div class="histo-legende"><span>1</span><span>5</span></div>
-      <div class="histo-legende"><span>1</span><span>5</span></div>
-      <div class="note-tmdb">TMDB : <%= film.vote_count ? (film.vote_average / 2).toFixed(1).replace(".", ",") + " / 5 · " + film.vote_count.toLocaleString("fr-FR") + " votes" : "–" %></div>
-    </div>
-    </div>
-  </div>
+    <% } %>
+  </aside>
 </section>
 
 <% if (user) { %>
@@ -101,7 +133,7 @@
             <span class="sr-only">Je l'ai revu (nouveau visionnage)</span>
           </label>
         <% } %>
-        <button type="button" class="secondaire" onclick="this.closest('dialog').close()">Annuler</button>
+        <button type="button" class="secondaire" onclick="fermerFenetre(this.closest('dialog'))">Annuler</button>
         <button>Enregistrer</button>
       </div>
     </form>
@@ -109,56 +141,60 @@
 <% } %>
 
 <div class="film-bas">
-  <section class="verre">
-    <h2>Synopsis</h2>
-    <p class="synopsis"><%= film.overview %></p>
-    <% if (film.credits.cast.length > 0) { %>
-      <h2>Casting</h2>
+  <% if (film.credits.cast.length > 0) { %>
+    <section>
+      <div class="titre-section"><h2>Casting</h2></div>
       <div class="rangee">
         <% for (const a of film.credits.cast.slice(0, 15)) { %>
           <a class="acteur" href="/personnes/<%= a.id %>">
-            <% if (a.profile_path) { %>
-              <img src="https://image.tmdb.org/t/p/w185<%= a.profile_path %>" alt="" loading="lazy">
-            <% } else { %>
-              <span class="acteur-vide"></span>
-            <% } %>
-            <%= a.name %>
-            </a>
+            <% if (a.profile_path) { %><img src="https://image.tmdb.org/t/p/w185<%= a.profile_path %>" alt="" loading="lazy"><% } else { %><span class="acteur-vide"></span><% } %>
+            <span><%= a.name %></span>
+          </a>
         <% } %>
       </div>
-    <% } %>
-  </section>
-
-  <% if (amis.length > 0) { %>
-    <section class="verre">
-      <h2>Tes amis l'ont vu</h2>
-      <ul class="amis">
-        <% for (const a of amis) { %>
-          <li>
-            <img class="avatar-nav" src="/u/<%= encodeURIComponent(a.username) %>/avatar" alt="">
-            <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a>
-            <span class="etoiles"><%= "★".repeat(Math.floor(a.rating / 2)) + (a.rating % 2 ? "½" : "") %></span>
-          </li>
-        <% } %>
-      </ul>
     </section>
   <% } %>
-</div>
 
-<h2>Avis</h2>
-<% if (avis.length === 0) { %><p>Personne n'a encore noté ce film.</p><% } %>
-<ul class="fil">
-  <% for (const a of avis) { %>
-    <li>
-      <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a> : <%= a.rating / 2 %>/5
-      <% if (a.watched_on) { %>(vu le <%= a.watched_on %>)<% } %>
-      <% if (a.body) { %><p><%= a.body %></p><% } %>
-      <% if (user && user.username === a.username) { %>
-        <form method="post" action="/films/<%= film.id %>/review/delete" onsubmit="return confirm('Supprimer ton avis sur ce film ?')"><button class="petit">Supprimer</button></form>
+  <section>
+    <div class="titre-section"><h2>Critiques</h2><span><%= avis.length %></span></div>
+    <% if (avis.length === 0) { %><p class="vide">Personne n’a encore noté ce film. Sois le premier.</p><% } %>
+    <ul class="critiques">
+      <% for (const a of avis) { %>
+        <li>
+          <img class="avatar-critique" src="/u/<%= encodeURIComponent(a.username) %>/avatar" alt="">
+          <div>
+            <div class="critique-par">
+              <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a>
+              <span class="etoiles" role="img" aria-label="<%= a.rating / 2 %> sur 5"><%= etoiles(a.rating) %></span>
+              <% if (a.watched_on) { %><span>vu le <%= new Date(a.watched_on + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) %></span><% } %>
+            </div>
+            <% if (a.body) { %><p class="critique-texte"><%= a.body %></p><% } %>
+            <% if (user && user.username === a.username) { %>
+              <form method="post" action="/films/<%= film.id %>/review/delete" onsubmit="return confirm('Supprimer ton avis sur ce film ?')"><button class="petit">Supprimer</button></form>
+            <% } %>
+          </div>
+        </li>
       <% } %>
-    </li>
-  <% } %>
-</ul>
+    </ul>
+  </section>
 </div>
+</div>
+<script>
+  // résumé long : coupé à quelques lignes, avec "Voir plus" (le bouton n'apparaît que si le texte dépasse)
+  const resume = document.getElementById("synopsis"), plus = document.querySelector(".voir-plus");
+  if (resume && plus) {
+    resume.classList.add("replie");
+    if (resume.scrollHeight > resume.clientHeight + 4) plus.hidden = false;
+    else resume.classList.remove("replie");
+    plus.onclick = () => {
+      const ouvert = resume.classList.toggle("replie") === false;
+      plus.textContent = ouvert ? "Voir moins" : "Voir plus";
+      plus.setAttribute("aria-expanded", ouvert);
+    };
+  }
+
+  // arrivé par le bouton « Noter » : la fenêtre de notation s'ouvre directement
+  if (new URLSearchParams(location.search).has("noter")) document.getElementById("avis")?.showModal();
+</script>
 <script src="/glisser.js"></script>
 <%- include('partials/footer') %>

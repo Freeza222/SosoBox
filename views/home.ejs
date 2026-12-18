@@ -1,89 +1,135 @@
 <%- include('partials/header') %>
-
-<section class="hero-bandes">
-  <div class="bande-cadre" aria-hidden="true">
-    <div class="bande vers-gauche">
-      <% for (const p of [...bandeHaut, ...bandeHaut]) { %><img src="https://image.tmdb.org/t/p/w185<%= p %>" alt=""><% } %>
-    </div>
-  </div>
-
-  <div class="hero-contenu">
-        <h1 class="logo-bloc">
-      <img src="/logo-dark.svg" alt="" class="logo-icone">
-      <span class="logo-geant">SosoBox</span>
-    </h1>
-    <form class="recherche" action="/search" role="search" autocomplete="off">
-      <input name="q" placeholder="Un film, un ami…" aria-label="Rechercher">
-      <button>Chercher</button>
-      <div id="suggestions"></div>
-    </form>
-      <a class="carte-jour" href="/jour">
-      <span class="jour-label">Le film du jour</span>
-      <b>
-        <% if (jourEtat && jourEtat.trouve) { %>Trouvé en <%= jourEtat.essais %> essai<%= jourEtat.essais > 1 ? "s" : "" %> · voir le classement
-        <% } else if (jourEtat && jourEtat.essais) { %><%= jourEtat.essais %> essai<%= jourEtat.essais > 1 ? "s" : "" %> · continue !
-        <% } else { %>Devine le film mystère →<% } %>
-      </b>
-    </a>
-  </div>
-
-  <div class="bande-cadre" aria-hidden="true">
-    <div class="bande vers-droite">
-      <% for (const p of [...bandeBas, ...bandeBas]) { %><img src="https://image.tmdb.org/t/p/w185<%= p %>" alt=""><% } %>
-    </div>
-  </div>
-</section>
-<div class="<%= user ? 'accueil' : '' %> <%= user && fil.length === 0 ? 'sans-fil' : '' %>">
-  <% if (user && fil.length > 0) { %>
-    <aside class="accueil-fil">
-      <h2>Avis de tes abonnements</h2>
-      <ul class="fil">
-        <% for (const a of fil) { %>
-            <li class="avis">
-              <a class="avis-affiche" href="/films/<%= a.film_id %>">
-                <% if (a.poster_path) { %>
-                  <img src="https://image.tmdb.org/t/p/w185<%= a.poster_path %>" alt="">
-                <% } %>
-              </a>
-              <div class="avis-texte">
-                <a href="/films/<%= a.film_id %>"><%= a.title %></a>
-              <div class="etoiles" role="img" aria-label="<%= a.rating / 2 %> sur 5">
-                <%= "★".repeat(Math.floor(a.rating / 2)) + (a.rating % 2 ? "½" : "") %>
-              </div>
-              <% if (a.body) { %><p class="avis-critique"><%= a.body %></p><% } %>
-              <div class="avis-par">par <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a></div>
-            </div>
-          </li>
-        <% } %>
-      </ul>
-    </aside>
+<%
+  const etoiles = r => "★".repeat(Math.floor(r / 2)) + (r % 2 ? "½" : "");
+  const quand = d => {
+    const j = Math.floor((Date.now() - Date.parse(String(d).replace(" ", "T") + "Z")) / 864e5);
+    return isNaN(j) ? "" : j <= 0 ? "aujourd’hui" : j === 1 ? "hier" : j < 7 ? "il y a " + j + " jours" : j < 30 ? "il y a " + Math.floor(j / 7) + " sem." : "il y a " + Math.floor(j / 30) + " mois";
+  };
+  const critiques = fil.filter(a => a.body).slice(0, 4);
+%>
+<div class="accueil">
+  <% if (!user) { %>
+    <section class="accueil-pitch">
+      <h1>Note tes films, suis tes amis, <em>devine le film du jour.</em></h1>
+      <p>SosoBox, c’est ton journal de cinéma entre amis : des étoiles, des critiques, et un film mystère chaque jour, le même pour tout le monde.</p>
+      <div class="accueil-pitch-actions">
+        <a class="bouton" href="/register">Créer mon compte</a>
+        <a class="bouton secondaire" href="/login">J’ai déjà un compte</a>
+      </div>
+    </section>
   <% } %>
 
-  <section class="accueil-rangees">
-    <% for (const r of rangees) { %>
-      <section class="bloc-rangee">
-        <h2><%= r.titre %></h2>
-        <div class="rangee">
-          <% for (const f of r.films) { %>
-            <a href="/films/<%= f.id %>" title="<%= f.title %>">
-              <% if (f.poster_path) { %>
-                <img src="https://image.tmdb.org/t/p/w185<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy">
-              <% } %>
-            </a>
-          <% } %>
-        </div>
-      </section>
+  <% if (bonjour) { %>
+    <p class="bonjour"><%= bonjour.salut %>, <b><%= user.username %></b><span><%= bonjour.films ? bonjour.films + " film" + (bonjour.films > 1 ? "s" : "") + " en " + bonjour.mois : "Rien vu en " + bonjour.mois + " pour l’instant" %></span></p>
+    <% if (ceSoir) { %>
+      <% const j = ceSoir.jours, depuis = j < 1 ? "Ajouté aujourd’hui" : j < 31 ? "Il t’attend depuis " + j + " jour" + (j > 1 ? "s" : "") : j < 365 ? "Il t’attend depuis " + Math.floor(j / 30) + " mois" : "Il t’attend depuis " + Math.floor(j / 365) + " an" + (j >= 730 ? "s" : ""); %>
+      <a class="ce-soir" href="/films/<%= ceSoir.id %>">
+        <% if (ceSoir.poster_path) { %><img src="https://image.tmdb.org/t/p/w92<%= ceSoir.poster_path %>" alt=""><% } %>
+        <span><small>Dans ta watchlist</small><b><%= ceSoir.title %><% if (ceSoir.year) { %> <em><%= ceSoir.year %></em><% } %></b><small><%= depuis %></small></span>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
     <% } %>
-  </section>
+  <% } %>
+
+  <div class="accueil-grille <%= user ? '' : 'sans-cote' %>">
+    <% if (user) { %>
+      <section class="accueil-amis">
+        <div class="titre-section"><h2>Chez tes amis</h2><% if (fil.length) { %><a href="/notifications">Tout voir</a><% } %></div>
+        <% if (fil.length) { %>
+          <div class="rangee rangee-amis">
+            <% for (const a of fil) { %>
+              <a href="/films/<%= a.film_id %>" title="<%= a.title %>">
+                <% if (a.poster_path) { %><img src="https://image.tmdb.org/t/p/w185<%= a.poster_path %>" alt="<%= a.title %>" loading="lazy">
+                <% } else { %><span class="affiche-vide"><%= a.title %></span><% } %>
+                <span class="ami-note"><img class="mini-avatar" src="/u/<%= encodeURIComponent(a.username) %>/avatar" alt="<%= a.username %>"><span class="etoiles"><%= etoiles(a.rating) %></span></span>
+              </a>
+            <% } %>
+          </div>
+        <% } else { %>
+          <a class="vide-amis" href="/search?onglet=users">
+            <% if (nbSuivis) { %><b>Tes amis n’ont encore rien noté</b>
+            <small>Suis plus de monde pour remplir ton fil →</small>
+            <% } else { %><b>Tu ne suis encore personne</b>
+            <small>Trouve tes amis pour voir ce qu’ils regardent et comparer vos notes →</small><% } %>
+          </a>
+        <% } %>
+      </section>
+
+      <aside class="accueil-cote <%= critiques.length ? '' : 'pc-seulement' %>">
+        <% const etoilesMoy = m => (m / 2).toFixed(1).replace(".", ","); %>
+        <section class="cote-pc">
+          <div class="titre-section"><h2>Ton mois de <%= bonjour.mois %></h2><a href="/u/<%= encodeURIComponent(user.username) %>/films">Journal</a></div>
+          <div class="cote-chiffres">
+            <div><b><%= bonjour.films %></b><small>film<%= bonjour.films > 1 ? "s" : "" %> vu<%= bonjour.films > 1 ? "s" : "" %></small></div>
+            <div><b><%= monMois.moyenne ? etoilesMoy(monMois.moyenne) : "–" %><% if (monMois.moyenne) { %> <span class="or">★</span><% } %></b><small>note moyenne</small></div>
+          </div>
+          <% if (monMois.derniers.length) { %>
+            <div class="cote-affiches">
+              <% for (const f of monMois.derniers) { %>
+                <a href="/films/<%= f.id %>" title="<%= f.title %>"><% if (f.poster_path) { %><img src="https://image.tmdb.org/t/p/w154<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy"><% } else { %><span class="affiche-vide"><%= f.title %></span><% } %></a>
+              <% } %>
+            </div>
+          <% } %>
+        </section>
+
+        <section class="cote-pc">
+          <div class="titre-section"><h2>Ta watchlist</h2><% if (maListe.total) { %><a href="/u/<%= encodeURIComponent(user.username) %>/a-voir">Voir les <%= maListe.total %></a><% } %></div>
+          <% if (maListe.films.length) { %>
+            <div class="cote-affiches">
+              <% for (const f of maListe.films) { %>
+                <a href="/films/<%= f.id %>" title="<%= f.title %>"><% if (f.poster_path) { %><img src="https://image.tmdb.org/t/p/w154<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy"><% } else { %><span class="affiche-vide"><%= f.title %></span><% } %></a>
+              <% } %>
+            </div>
+          <% } else { %>
+            <p class="vide">Ajoute des films « À voir » depuis leur fiche pour les retrouver ici.</p>
+          <% } %>
+        </section>
+
+        <% if (critiques.length) { %>
+          <section>
+            <div class="titre-section"><h2>Critiques récentes</h2></div>
+            <ul class="critiques">
+              <% for (const a of critiques) { %>
+                <li>
+                  <a class="critique-affiche" href="/films/<%= a.film_id %>" tabindex="-1" aria-hidden="true">
+                    <% if (a.poster_path) { %><img src="https://image.tmdb.org/t/p/w92<%= a.poster_path %>" alt="" loading="lazy"><% } %>
+                  </a>
+                  <div>
+                    <a class="critique-film" href="/films/<%= a.film_id %>"><%= a.title %></a>
+                    <div class="critique-par">
+                      <img class="mini-avatar" src="/u/<%= encodeURIComponent(a.username) %>/avatar" alt="">
+                      <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a>
+                      <span class="etoiles" role="img" aria-label="<%= a.rating / 2 %> sur 5"><%= etoiles(a.rating) %></span>
+                      <span><%= quand(a.created_at) %></span>
+                    </div>
+                    <p><%= a.body %></p>
+                  </div>
+                </li>
+              <% } %>
+            </ul>
+          </section>
+        <% } %>
+      </aside>
+    <% } %>
+
+    <div class="accueil-rangees">
+      <% if (!rangees.length) { %><p class="vide">Les films ne chargent pas pour l’instant. Réessaie dans un moment.</p><% } %>
+      <% for (const r of rangees) { %>
+        <section class="bloc-rangee">
+          <div class="titre-section"><h2><%= r.titre %></h2></div>
+          <div class="rangee">
+            <% for (const f of r.films) { %>
+              <a href="/films/<%= f.id %>" title="<%= f.title %>">
+                <% if (f.poster_path) { %><img src="https://image.tmdb.org/t/p/w185<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy">
+                <% } else { %><span class="affiche-vide"><%= f.title %></span><% } %>
+              </a>
+            <% } %>
+          </div>
+        </section>
+      <% } %>
+    </div>
+  </div>
 </div>
 
-<script>
-  const obsBandes = new IntersectionObserver(es => es.forEach(e => {
-    e.target.style.animationPlayState = e.isIntersecting ? "running" : "paused";
-  }));
-  document.querySelectorAll(".bande").forEach(b => obsBandes.observe(b));
-</script>
-
-<script src="/suggestions.js" defer></script>
 <script src="/glisser.js"></script>
 <%- include('partials/footer') %>

@@ -1,6 +1,5 @@
-const champ = document.querySelector('input[name="q"]');
-const boite = document.getElementById("suggestions");
-let derniere = 0;
+// chaque recherche avec une boîte .sugg-boite (barre du haut, page Recherche) a ses suggestions
+for (const boite of document.querySelectorAll(".sugg-boite")) brancher(boite.closest("form").querySelector('input[name="q"]'), boite);
 
 // une ligne de suggestion : image + texte (jamais de HTML, que du texte)
 function ligne(href, image, texte, rond) {
@@ -16,11 +15,16 @@ function ligne(href, image, texte, rond) {
   return a;
 }
 
+function brancher(champ, boite) {
+let derniere = 0;
+champ.addEventListener("keydown", e => { if (e.key === "Escape") boite.replaceChildren(); });
 champ.addEventListener("input", async () => {
   const n = ++derniere;
   const q = champ.value.trim();
   if (!q) { boite.replaceChildren(); return; }
-  const { films, gens, artiste } = await (await fetch("/api/suggestions?q=" + encodeURIComponent(q))).json();
+  let rep;
+  try { rep = await (await fetch("/api/suggestions?q=" + encodeURIComponent(q))).json(); } catch { return; }
+  const { films, gens, artiste } = rep;
   if (n !== derniere) return; // une requête plus récente est partie entre-temps
   const blocArtiste = [];
   if (artiste) {
@@ -56,3 +60,4 @@ champ.addEventListener("input", async () => {
 document.addEventListener("click", e => {
   if (e.target !== champ) boite.replaceChildren();
 });
+}

@@ -117,36 +117,27 @@ app.post("/logout", (req, res) => {
 });
 
 app.get("/", async (req, res) => {
-  const fil = req.session.userId ? db.prepare(`
-    SELECT u.username, r.film_id, r.rating, r.body, f.title, f.poster_path
+  const me = req.session.userId;
+  const fil = me ? db.prepare(`
+    SELECT u.username, r.film_id, r.rating, r.body, r.created_at, f.title, f.poster_path
     FROM reviews r
     JOIN follows fo ON fo.followed_id = r.user_id
     JOIN users u ON u.id = r.user_id
     JOIN films f ON f.id = r.film_id
     WHERE fo.follower_id = ?
-    ORDER BY r.created_at DESC, r.id DESC LIMIT 4
-  `).all(req.session.userId) : [];
+    ORDER BY r.created_at DESC, r.id DESC LIMIT 12
+  `).all(me) : [];
 
   const RANGEES = [
     ["Tendances de la semaine", "/trending/movie/week?language=fr-FR"],
-    ["Populaires", "/movie/popular?language=fr-FR&region=FR"],
     ["Au cinéma", "/movie/now_playing?language=fr-FR&region=FR"],
     ["Bientôt au cinéma", "/movie/upcoming?language=fr-FR&region=FR"],
     ["Les mieux notés", "/movie/top_rated?language=fr-FR"],
-    ["Action", "/discover/movie?language=fr-FR&sort_by=popularity.desc&with_genres=28"],
-    ["Comédie", "/discover/movie?language=fr-FR&sort_by=popularity.desc&with_genres=35"],
-    ["Horreur", "/discover/movie?language=fr-FR&sort_by=popularity.desc&with_genres=27"],
-    ["Science-Fiction", "/discover/movie?language=fr-FR&sort_by=popularity.desc&with_genres=878"],
-    ["Animation", "/discover/movie?language=fr-FR&sort_by=popularity.desc&with_genres=16"],
   ];
-  const promesseClassiques = tmdb("/discover/movie?language=fr-FR&sort_by=vote_count.desc").catch(() => null);
   const rangees = await Promise.all(RANGEES.map(async ([titre, chemin]) => {
     const data = await tmdb(chemin).catch(() => null);
     return { titre, films: data ? data.results : [] };
   }));
-  const affiches = films => films.filter(f => f.poster_path).map(f => f.poster_path);
-  const bandeHaut = affiches(rangees[0].films);                          // tendances de la semaine
-  const bandeBas = affiches(((await promesseClassiques) || {}).results || []); // classiques
 
   const plusVus = db.prepare(`
     SELECT f.id, f.title, f.poster_path, COUNT(*) AS n
@@ -155,17 +146,44 @@ app.get("/", async (req, res) => {
   `).all();
   if (plusVus.length > 0) rangees.splice(1, 0, { titre: "Les plus vus sur SosoBox", films: plusVus });
 
-  const jourEtat = req.session.userId
-    ? db.prepare("SELECT COUNT(*) AS essais, MAX(temp) = 100 AS trouve FROM jour_essais WHERE user_id = ? AND jour = ?")
-        .get(req.session.userId, aujourdhui())
-    : null;
-    res.render("home", { fil, rangees: rangees.filter(r => r.films.length > 0), bandeHaut, bandeBas, jourEtat });
-  });
+  let nbSuivis = 0, bonjour = null;
+  if (me) {
+    nbSuivis = db.prepare("SELECT COUNT(*) AS n FROM follows WHERE follower_id = ?").get(me).n;
+    const jour = aujourdhui();
+    // petite ligne d'accueil : salut + films vus ce mois-ci
+    const heure = Number(new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", hour12: false }));
+    bonjour = {
+      salut: heure >= 18 || heure < 5 ? "Bonsoir" : "Bonjour",
+      mois: new Date().toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", month: "long" }),
+      films: db.prepare("SELECT COUNT(*) AS n FROM visionnages WHERE user_id = ? AND watched_on >= ?").get(me, jour.slice(0, 8) + "01").n,
+    };
+  }
+  // "Dans ta watchlist" : un film de la watchlist tiré au hasard à chaque visite
+  const ceSoir = me && db.prepare(`SELECT f.id, f.title, f.year, f.poster_path, CAST(julianday('now') - julianday(w.created_at) AS INTEGER) AS jours
+    FROM watchlist w JOIN films f ON f.id = w.film_id WHERE w.user_id = ? ORDER BY RANDOM() LIMIT 1`).get(me);
+  // colonne de droite sur PC : mon mois + un aperçu de ma watchlist
+  let monMois = null, maListe = null;
+  if (me) {
+    const debut = aujourdhui().slice(0, 8) + "01";
+    monMois = {
+      moyenne: db.prepare("SELECT AVG(rating) AS m FROM visionnages WHERE user_id = ? AND watched_on >= ? AND rating IS NOT NULL").get(me, debut).m,
+      derniers: db.prepare(`SELECT f.id, f.title, f.poster_path, v.rating FROM visionnages v JOIN films f ON f.id = v.film_id
+        WHERE v.user_id = ? ORDER BY v.watched_on DESC, v.id DESC LIMIT 4`).all(me),
+    };
+    maListe = {
+      total: db.prepare("SELECT COUNT(*) AS n FROM watchlist WHERE user_id = ?").get(me).n,
+      films: db.prepare(`SELECT f.id, f.title, f.poster_path FROM watchlist w JOIN films f ON f.id = w.film_id
+        WHERE w.user_id = ? AND w.film_id != ? ORDER BY RANDOM() LIMIT 4`).all(me, ceSoir ? ceSoir.id : 0),
+    };
+  }
+  res.render("home", { fil, rangees: rangees.filter(r => r.films.length > 0), nbSuivis, bonjour, ceSoir, monMois, maListe });
+});
 
 app.get("/search", async (req, res) => {
   const q = req.query.q || "";
   const fav = req.query.fav === "1" && !!req.session.userId;
-  const onglet = !fav && ["users", "artistes"].includes(req.query.onglet) ? req.query.onglet : "films";
+  const noter = req.query.noter === "1" && !fav && !!req.session.userId; // bouton « Noter » : choisir le film qu'on vient de voir
+  const onglet = !fav && !noter && ["users", "artistes"].includes(req.query.onglet) ? req.query.onglet : "films";
     const MIN_VOTES = 20; // en dessous : making-of, fiches vides, projets inconnus
   let films = [];
   if (q && onglet === "films") {
@@ -214,7 +232,7 @@ app.get("/search", async (req, res) => {
       genreFilms = pages.flatMap(d => (d ? d.results : [])).slice(0, 35);
     }
   }
-  res.render("search", { q, onglet, fav, deja, films, gens, artistes, genres, tendances, genreChoisi, genreFilms });
+  res.render("search", { q, onglet, fav, noter, deja, films, gens, artistes, genres, tendances, genreChoisi, genreFilms });
 });
 
 app.get("/notifications", (req, res) => {
@@ -476,23 +494,40 @@ app.get("/u/:username/badges", (req, res) => {
 app.get("/u/:username/stats", (req, res) => {
   const profil = db.prepare("SELECT id, username FROM users WHERE username = ?").get(req.params.username);
   if (!profil) return res.status(404).send("Utilisateur introuvable");
+  const id = profil.id, annee = aujourdhui().slice(0, 4);
 
-  const total = db.prepare("SELECT COUNT(*) AS n, AVG(rating) AS moy FROM reviews WHERE user_id = ?")
-    .get(profil.id);
+  const total = db.prepare(`SELECT COUNT(*) AS n, AVG(rating) AS moy, SUM(body != '') AS critiques FROM reviews WHERE user_id = ?`).get(id);
+  const vus = db.prepare(`SELECT COUNT(*) AS n, SUM(revu) AS revus, SUM(substr(watched_on, 1, 4) = ?) AS cetteAnnee FROM visionnages WHERE user_id = ?`).get(annee, id);
 
   const compte = Array(11).fill(0); // case 1 à 10 = demi-étoiles, comme rating
-  for (const r of db.prepare("SELECT rating, COUNT(*) AS n FROM reviews WHERE user_id = ? GROUP BY rating").all(profil.id)) {
-    compte[r.rating] = r.n;
+  for (const r of db.prepare("SELECT rating, COUNT(*) AS n FROM reviews WHERE user_id = ? GROUP BY rating").all(id)) compte[r.rating] = r.n;
+
+  // les 12 derniers mois, même ceux à 0
+  const parMoisBrut = new Map(db.prepare(`SELECT substr(watched_on, 1, 7) AS mois, COUNT(*) AS n FROM visionnages WHERE user_id = ? GROUP BY mois`).all(id).map(r => [r.mois, r.n]));
+  const parMois = [];
+  const d = new Date(aujourdhui() + "T12:00:00Z");
+  for (let i = 11; i >= 0; i--) {
+    const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1));
+    const cle = m.toISOString().slice(0, 7);
+    parMois.push({ cle, nom: m.toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" }).replace(".", ""), n: parMoisBrut.get(cle) || 0 });
   }
 
-  const parAnnee = db.prepare(`
-    SELECT substr(watched_on, 1, 4) AS annee, COUNT(*) AS n
-    FROM visionnages
-    WHERE user_id = ?
-    GROUP BY annee ORDER BY annee DESC
-  `).all(profil.id);
+  const parAnnee = db.prepare(`SELECT substr(watched_on, 1, 4) AS annee, COUNT(*) AS n FROM visionnages WHERE user_id = ? GROUP BY annee ORDER BY annee DESC`).all(id);
+  const parDecennie = db.prepare(`SELECT (f.year / 10) * 10 AS dec, COUNT(*) AS n, AVG(r.rating) AS moy FROM reviews r JOIN films f ON f.id = r.film_id
+    WHERE r.user_id = ? AND f.year IS NOT NULL GROUP BY dec ORDER BY dec`).all(id);
 
-  res.render("stats", { profil, total, compte, parAnnee });
+  const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+  const jourFav = db.prepare(`SELECT strftime('%w', watched_on) AS j, COUNT(*) AS n FROM visionnages WHERE user_id = ? GROUP BY j ORDER BY n DESC LIMIT 1`).get(id);
+  const moisRecord = db.prepare(`SELECT substr(watched_on, 1, 7) AS mois, COUNT(*) AS n FROM visionnages WHERE user_id = ? GROUP BY mois ORDER BY n DESC, mois DESC LIMIT 1`).get(id);
+
+  const mieuxNotes = db.prepare(`SELECT f.id, f.title, f.year, f.poster_path, r.rating FROM reviews r JOIN films f ON f.id = r.film_id
+    WHERE r.user_id = ? ORDER BY r.rating DESC, r.watched_on DESC LIMIT 6`).all(id);
+
+  res.render("stats", {
+    profil, total, vus, compte, parMois, parAnnee, parDecennie, mieuxNotes,
+    jourFav: jourFav && { nom: JOURS[jourFav.j], n: jourFav.n },
+    moisRecord: moisRecord && { nom: new Date(moisRecord.mois + "-15T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }), n: moisRecord.n },
+  });
 });
 
 app.post("/avatar", (req, res) => {
@@ -981,7 +1016,8 @@ app.get("/jour", async (req, res) => {
       // soi et les gens qu'on suit, par points cumulés depuis lundi ou le 1er du mois
       const joueurs = db.prepare("SELECT id, username FROM users WHERE id = ? OR id IN (SELECT followed_id FROM follows WHERE follower_id = ?)").all(me, me);
       const scores = scoresDepuis(joueurs.map(j => j.id), periode === "semaine" ? lundi(jour) : jour.slice(0, 8) + "01");
-      classement = joueurs.map(j => ({ ...j, ...scores.get(j.id) })).sort((a, b) => b.total - a.total || b.films - a.films);
+      classement = joueurs.map(j => ({ ...j, ...scores.get(j.id) })).filter(j => j.total > 0) // les 0 point allongent la liste pour rien
+        .sort((a, b) => b.total - a.total || b.films - a.films);
     }
   }
 
@@ -1065,8 +1101,13 @@ app.get("/api/suggestions", async (req, res) => {
   const films = candidats
     .filter(f => f.poster_path && f.vote_count >= 20)
     .sort((a, b) => (commence(b) - commence(a)) || b.vote_count - a.vote_count)
-    .slice(0, 3)
+    .slice(0, req.query.noter ? 8 : 3)
     .map(f => ({ id: f.id, title: f.title, year: (f.release_date || "").slice(0, 4), poster: f.poster_path }));
+  if (req.query.noter) {
+    // fenêtre "Noter" : que des films, et on signale ceux déjà notés (pour ne pas écraser la critique)
+    const deja = new Set(req.session.userId ? db.prepare("SELECT film_id FROM reviews WHERE user_id = ?").all(req.session.userId).map(r => r.film_id) : []);
+    return res.json({ films: films.map(f => ({ ...f, deja: deja.has(f.id) })) });
+  }
   const proche = p => norm(p.name).split(/\s+/).some(mot => mot.startsWith(qn));
   const possibles = (personnes ? personnes.results : [])
     .filter(p => p.profile_path && !p.adult && METIERS[p.known_for_department] && p.popularity >= 3 && proche(p))

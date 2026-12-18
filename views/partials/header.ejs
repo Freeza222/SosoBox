@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
   <head>
-    <script src="/ciel.js" defer></script>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta name="theme-color" content="#2A1E4D">
-    <meta charset="UTF-8">
+    <meta name="theme-color" content="#0F0E0D">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
     <link rel="stylesheet" href="/style.css"/>
     <title>SosoBox</title>
     <meta name="description" content="SosoBox : note les films que tu as vus, tiens ton journal et suis ce que regardent tes amis.">
@@ -14,82 +16,155 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   </head>
   <body>
-  <div class="ciel" aria-hidden="true">
-  <div class="nebuleuse"><span></span><span></span><span></span></div>
-  <div class="couche petite" data-nombre="350"></div>
-  <div class="couche moyenne" data-nombre="120"></div>
-  <div class="couche grande" data-nombre="40"></div>
-  <span class="filante"></span><span class="filante"></span><span class="filante"></span>
-  </div>
-    <header class="barre">
-        <% if (chemin !== "/") { %>
-            <button type="button" class="retour" aria-label="Retour" onclick="retour()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-        <% } %>
-  <div class="barre-gauche"><a class="pilule <%= chemin === '/' ? 'actif' : '' %>" href="/">Accueil</a></div>
-
-  <a class="logo" href="/"><img src="/logo-dark.svg" alt="" width="36" height="36"> SosoBox</a>
-
-  <div class="barre-droite"><a class="pilule <%= chemin.startsWith('/search') ? 'actif' : '' %>" href="/search">Rechercher</a></div>
-
-  <div class="compte">
-    <% if (user) { %>
-      <a class="cloche <%= chemin === '/notifications' ? 'actif' : '' %> <%= nbNotifs > 0 ? 'plein' : '' %>"  href="/notifications" title="Notifications" aria-label="Notifications<%= nbNotifs ? ' (' + nbNotifs + ' nouvelles)' : '' %>">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-        <% if (nbNotifs > 0) { %><span class="pastille"><%= nbNotifs > 9 ? "9+" : nbNotifs %></span><% } %>
-      </a>
-    <% } else { %>
-      <a href="/login">Connexion</a>
-      <a href="/register">Inscription</a>
+<% const moi = user ? "/u/" + encodeURIComponent(user.username) : ""; const noterActif = locals.noter === true; %>
+<header class="barre">
+  <div class="barre-dedans">
+    <% if (chemin !== "/") { %>
+      <button type="button" class="retour" aria-label="Retour" onclick="retour()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <% } %>
+    <a class="logo" href="/">sosobox<span>.</span></a>
+
+    <nav class="barre-liens" aria-label="Navigation principale">
+      <a href="/" class="<%= chemin === '/' ? 'actif' : '' %>">Accueil</a>
+      <a href="/jour" class="<%= chemin === '/jour' ? 'actif' : '' %>">Film du jour</a>
+      <a href="/search" class="<%= chemin.startsWith('/search') ? 'actif' : '' %>">Films</a>
+      <a href="/search?onglet=users">Amis</a>
+    </nav>
+
+    <form class="barre-recherche" action="/search" role="search" autocomplete="off">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input name="q" placeholder="Un film, un ami…" aria-label="Rechercher">
+      <div class="sugg-boite"></div>
+    </form>
+
+    <div class="compte">
+      <% if (user) { %>
+        <a class="cloche <%= chemin === '/notifications' ? 'actif' : '' %> <%= nbNotifs > 0 ? 'plein' : '' %>" href="/notifications" aria-label="Notifications<%= nbNotifs ? ' (' + nbNotifs + ' nouvelles)' : '' %>">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <% if (nbNotifs > 0) { %><span class="pastille"><%= nbNotifs > 9 ? "9+" : nbNotifs %></span><% } %>
+        </a>
+        <a class="bouton bouton-noter" href="/search?noter=1" data-noter><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Noter</a>
+        <details class="bulle-compte">
+          <summary aria-label="Menu du profil"><img class="avatar-nav" src="<%= moi %>/avatar" alt=""></summary>
+          <nav class="bulle-profil" aria-label="Menu du profil">
+            <div class="bulle-tete">
+              <b><%= user.username %></b>
+              <small><%= user.nb_films %> film<%= user.nb_films > 1 ? "s" : "" %> · <%= user.nb_abonnes %> abonné<%= user.nb_abonnes > 1 ? "s" : "" %></small>
+            </div>
+            <a href="<%= moi %>">Mon profil</a>
+            <a href="<%= moi %>/a-voir">Watchlist</a>
+            <a href="<%= moi %>/films">Tous mes films</a>
+            <a href="<%= moi %>/badges">SosoBadges</a>
+            <a href="<%= moi %>/stats">Statistiques</a>
+            <a href="/import">Importer Letterboxd</a>
+            <form method="post" action="/logout"><button>Se déconnecter</button></form>
+          </nav>
+        </details>
+      <% } else { %>
+        <a class="lien-connexion" href="/login">Connexion</a>
+        <a class="bouton" href="/register">Inscription</a>
+      <% } %>
+    </div>
   </div>
 </header>
 
-<% if (user) { %>
-<% const moi = "/u/" + encodeURIComponent(user.username); %>
-<details class="bulle-compte">
-  <summary aria-label="Menu du profil">
-    <img class="avatar-nav" src="<%= moi %>/avatar" alt="">
-    <span><%= user.username %></span>
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-  </summary>
-  <nav class="bulle-profil" aria-label="Menu du profil">
-    <div class="bulle-tete">
-      <b><%= user.username %></b>
-      <small><%= user.nb_films %> film<%= user.nb_films > 1 ? "s" : "" %> · <%= user.nb_abonnes %> abonné<%= user.nb_abonnes > 1 ? "s" : "" %></small>
-    </div>
-    <a href="<%= moi %>">Mon profil</a>
-    <a href="<%= moi %>/a-voir">Watchlist</a>
-    <a href="<%= moi %>/films">Tous mes films</a>
-    <a href="<%= moi %>/badges">SosoBadges</a>
-    <a href="<%= moi %>/stats">Statistiques</a>
-    <a href="/import">Importer Letterboxd</a>
-    <form method="post" action="/logout"><button>Se déconnecter</button></form>
-  </nav>
-</details>
-<% } %>
-
-<nav class="dock" aria-label="Navigation principale">
+<nav class="dock <%= user ? '' : 'dock-4' %>" aria-label="Navigation principale">
   <a href="/" class="<%= chemin === '/' ? 'actif' : '' %>">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11 12 3l9 8v10H3z"/></svg>Accueil
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>Accueil
   </a>
-  <a href="/search" class="<%= chemin.startsWith('/search') ? 'actif' : '' %>">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher
+  <a href="/search" class="<%= chemin.startsWith('/search') && !noterActif ? 'actif' : '' %>">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Chercher
   </a>
   <% if (user) { %>
-    <a href="/u/<%= encodeURIComponent(user.username) %>/a-voir" class="<%= chemin.endsWith('/a-voir') ? 'actif' : '' %>">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Watchlist
+    <a href="/search?noter=1" data-noter class="dock-noter <%= noterActif ? 'actif' : '' %>" aria-label="Noter un film">
+      <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
     </a>
-    <a href="/u/<%= encodeURIComponent(user.username) %>" class="<%= chemin === '/u/' + encodeURIComponent(user.username) ? 'actif' : '' %>">
-      <img class="dock-avatar" src="/u/<%= encodeURIComponent(user.username) %>/avatar" alt="">Profil
+    <a href="/jour" class="<%= chemin === '/jour' ? 'actif' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Jour
+    </a>
+    <a href="<%= moi %>" class="<%= chemin.startsWith(moi) ? 'actif' : '' %>">
+      <img class="dock-avatar" src="<%= moi %>/avatar" alt="">Profil
     </a>
   <% } else { %>
     <a href="/login" class="<%= chemin === '/login' ? 'actif' : '' %>">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Connexion
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Connexion
+    </a>
+    <a href="/register" class="<%= chemin === '/register' ? 'actif' : '' %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Inscription
     </a>
   <% } %>
 </nav>
 
+<% if (user) { %>
+<dialog id="noter-vite" aria-label="Noter un film">
+  <span class="poignee" aria-hidden="true"></span>
+  <div class="nv-chercher">
+    <div class="nv-tete"><button type="button" class="nv-lien" data-fermer>Annuler</button><b>J’ai vu…</b><span></span></div>
+    <input type="search" class="nv-champ" placeholder="Titre du film…" autocomplete="off" aria-label="Titre du film">
+    <div class="nv-resultats" aria-live="polite"><p class="nv-aide">Tape le titre du film que tu as vu.</p></div>
+  </div>
+  <form class="nv-noter" method="post" hidden>
+    <div class="nv-tete"><button type="button" class="nv-lien" data-retour>Retour</button><b>J’ai vu…</b><button class="nv-lien nv-ok">Enregistrer</button></div>
+    <div class="nv-film"><img alt=""><div><b></b><span></span></div></div>
+    <div class="nv-etoiles"><div class="etoiles-note" role="radiogroup" aria-label="Ta note">
+          <input type="radio" name="rating" id="nv10" value="10" required>
+          <label for="nv10" class="droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">5 sur 5</span></label>
+          <input type="radio" name="rating" id="nv9" value="9" required>
+          <label for="nv9" class="gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">4.5 sur 5</span></label>
+          <input type="radio" name="rating" id="nv8" value="8" required>
+          <label for="nv8" class="droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">4 sur 5</span></label>
+          <input type="radio" name="rating" id="nv7" value="7" required>
+          <label for="nv7" class="gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">3.5 sur 5</span></label>
+          <input type="radio" name="rating" id="nv6" value="6" required>
+          <label for="nv6" class="droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">3 sur 5</span></label>
+          <input type="radio" name="rating" id="nv5" value="5" required>
+          <label for="nv5" class="gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">2.5 sur 5</span></label>
+          <input type="radio" name="rating" id="nv4" value="4" required>
+          <label for="nv4" class="droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">2 sur 5</span></label>
+          <input type="radio" name="rating" id="nv3" value="3" required>
+          <label for="nv3" class="gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">1.5 sur 5</span></label>
+          <input type="radio" name="rating" id="nv2" value="2" required>
+          <label for="nv2" class="droite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">1 sur 5</span></label>
+          <input type="radio" name="rating" id="nv1" value="1" required>
+          <label for="nv1" class="gauche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/></svg><span class="sr-only">0.5 sur 5</span></label>
+      </div><p class="nv-mot">Touche les étoiles pour noter</p></div>
+    <label class="nv-ligne"><span>Vu le</span><input type="date" name="watched_on" min="1900-01-01" max="<%= aujourdhui() %>" value="<%= aujourdhui() %>"></label>
+    <textarea name="body" placeholder="Ajoute une critique… (facultatif)" aria-label="Ta critique"></textarea>
+  </form>
+</dialog>
+<script src="/noter.js" defer></script>
+<% } %>
+<main class="page">
+<script src="/suggestions.js" defer></script>
 <script>
+  // fermer une fenêtre en la faisant descendre (ensuite : ce qu'on fait une fois l'animation finie)
+  function fermerFenetre(d, ensuite) {
+    if (!d.open || d.classList.contains("fermeture")) return;
+    let fait = false;
+    const fin = () => { if (fait) return; fait = true; d.classList.remove("fermeture"); d.close(); if (ensuite) ensuite(); };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return fin();
+    d.classList.add("fermeture");
+    d.addEventListener("animationend", fin, { once: true });
+    setTimeout(fin, 350); // au cas où l'animation ne se termine pas (onglet en arrière-plan…)
+  }
+  // toucher le fond assombri autour de la fenêtre
+  document.addEventListener("click", e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDialogElement) || !d.open) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fermerFenetre(d);
+  });
+  // Échap
+  document.addEventListener("cancel", e => {
+    if (e.target instanceof HTMLDialogElement) { e.preventDefault(); fermerFenetre(e.target); }
+  }, true);
+  // valider un formulaire dans une fenêtre : elle descend, puis on envoie
+  document.addEventListener("submit", e => {
+    const f = e.target, d = f.closest("dialog");
+    if (!d || e.defaultPrevented || f.method === "dialog") return;
+    e.preventDefault();
+    fermerFenetre(d, () => f.submit());
+  });
   // la bulle du profil se ferme au clic ailleurs ou avec Échap
   const menuProfil = document.querySelector(".bulle-compte");
   if (menuProfil) {

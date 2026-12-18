@@ -7,20 +7,17 @@
   <% } %>
 </div>
 
+<% const base = "/u/" + encodeURIComponent(profil.username); %>
 <div class="profil-entete">
-  <img class="avatar-grand" src="/u/<%= encodeURIComponent(profil.username) %>/avatar" alt="">
-  <div class="profil-nom">
-    <h2><%= profil.username %></h2>
-    <% if (profil.bio) { %><p><%= profil.bio %></p><% } %>
-  </div>
-  <div class="chiffres">
-    <a href="/u/<%= encodeURIComponent(profil.username) %>/films"><b><%= total %></b>films</a>
-    <a href="/u/<%= encodeURIComponent(profil.username) %>/abonnes"><b><%= abonnes %></b>abonnés</a>
-    <a href="/u/<%= encodeURIComponent(profil.username) %>/abonnements"><b><%= abonnements %></b>abonnements</a>
-    <% if (compat) { %>
-      <span title="Calculé sur <%= compat.n %> films notés par vous deux"><b><%= compat.score %> %</b>compatibles</span>
-    <% } %>
-  </div>
+  <img class="avatar-grand" src="<%= base %>/avatar" alt="">
+  <h1 class="profil-pseudo"><%= profil.username %></h1>
+  <% if (profil.bio) { %><p class="profil-bio"><%= profil.bio %></p><% } %>
+</div>
+<div class="chiffres">
+  <a href="<%= base %>/films"><b><%= total %></b>Films</a>
+  <a href="<%= base %>/abonnes"><b><%= abonnes %></b>Abonnés</a>
+  <a href="<%= base %>/abonnements"><b><%= abonnements %></b>Abonnements</a>
+  <% if (compat) { %><span title="Calculé sur <%= compat.n %> films notés par vous deux"><b><%= compat.score %> %</b>Compatibles</span><% } %>
 </div>
 
 <% if (user && user.id === profil.id) { %>
@@ -65,7 +62,7 @@
       <label>Nouveau pseudo <input name="username" value="<%= profil.username %>" required minlength="3" maxlength="20"></label>
       <label>Bio <textarea name="bio" rows="3" maxlength="160" placeholder="Fan de SF et de Nolan"><%= profil.bio || "" %></textarea></label>
       <div class="actions">
-        <button type="button" class="secondaire" onclick="this.closest('dialog').close()">Annuler</button>
+        <button type="button" class="secondaire" onclick="fermerFenetre(this.closest('dialog'))">Annuler</button>
         <button>Enregistrer</button>
       </div>
     </form>
@@ -88,9 +85,9 @@
 <% } %>
 
 <div class="profil-grille">
-    <div class="profil-gauche">
+  <div class="profil-gauche">
     <section class="top4">
-      <h2 class="etiquette">Top 4
+      <h2 class="etiquette">Films favoris
         <% if (user && user.id === profil.id) { %>
           <input type="checkbox" id="editer-top4" class="sr-only">
           <label for="editer-top4" class="editer"></label>
@@ -105,7 +102,7 @@
                 <a class="changer" href="/favoris/<%= f.id %>/affiche" aria-label="Changer l'affiche de <%= f.title %>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg></a>
                 <form method="post" action="/films/<%= f.id %>/favori">
                   <input type="hidden" name="retour" value="profil">
-                  <button class="retirer" aria-label="Retirer <%= f.title %> des favoris">×</button>
+                  <button class="retirer" aria-label="Retirer <%= f.title %> des favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                 </form>
               <% } %>
             <% } else if (user && user.id === profil.id && i === favoris.length) { %>
@@ -117,6 +114,30 @@
         <% } %>
       </ul>
     </section>
+
+    <a class="carte-badges" href="<%= base %>/badges">
+      <span class="badges-ronds" aria-hidden="true">
+        <span class="or"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg></span>
+        <span class="braise"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 2-7 1.5 1 2.5 2 3 4 1-4-1-6 1-9z"/></svg></span>
+        <span class="vert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg></span>
+      </span>
+      <span class="lien-texte">SosoBadges<small>Badges et points du film du jour</small></span>
+      <span class="lien-fin" aria-hidden="true">›</span>
+    </a>
+
+    <% if (journal.length) { %>
+      <section class="recents">
+        <h2 class="etiquette">Vus récemment</h2>
+        <ul>
+          <% for (const j of journal.slice(0, 5)) { %>
+            <li><a href="/films/<%= j.id %>" title="<%= j.title %>">
+              <% if (j.poster_path) { %><img src="https://image.tmdb.org/t/p/w185<%= j.poster_path %>" alt="<%= j.title %>" loading="lazy"><% } else { %><span class="affiche-vide"><%= j.title %></span><% } %>
+              <span class="etoiles"><%= "★".repeat(Math.floor(j.rating / 2)) + (j.rating % 2 ? "½" : "") %></span>
+            </a></li>
+          <% } %>
+        </ul>
+      </section>
+    <% } %>
 
     <% const moi = user && user.id === profil.id; %>
     <% if (acteurs.length > 0 || moi) { %>
@@ -140,26 +161,9 @@
     <% } %>
 
     <nav class="profil-liens" aria-label="Pages du profil">
-      <a href="/u/<%= encodeURIComponent(profil.username) %>/a-voir">
-        <span class="lien-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></span>
-        <span class="lien-texte">Watchlist<small>Les films à voir</small></span>
-        <span class="lien-fin">›</span>
-      </a>
-      <a href="/u/<%= encodeURIComponent(profil.username) %>/films">
-        <span class="lien-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg></span>
-        <span class="lien-texte">Tous mes films<small><%= total %> films vus</small></span>
-        <span class="lien-fin">›</span>
-      </a>
-      <a href="/u/<%= encodeURIComponent(profil.username) %>/badges">
-        <span class="lien-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span>
-        <span class="lien-texte">SosoBadges<small>Tes badges</small></span>
-        <span class="lien-fin">›</span>
-      </a>
-      <a href="/u/<%= encodeURIComponent(profil.username) %>/stats">
-        <span class="lien-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-        <span class="lien-texte">Statistiques<small>Tes chiffres</small></span>
-        <span class="lien-fin">›</span>
-      </a>
+      <a href="<%= base %>/a-voir"><span>Watchlist</span><span class="lien-fin">›</span></a>
+      <a href="<%= base %>/films"><span>Tous les films</span><span class="lien-fin"><%= total %> ›</span></a>
+      <a href="<%= base %>/stats"><span>Statistiques</span><span class="lien-fin">›</span></a>
     </nav>
   </div>
 
@@ -253,7 +257,7 @@
       placer();
     });
 
-    document.getElementById("recadre-annuler").addEventListener("click", () => fenetre.close());
+    document.getElementById("recadre-annuler").addEventListener("click", () => fermerFenetre(fenetre));
 
     // découper ce qui est dans le cercle, en 512 x 512, et l'envoyer
     boutonOk.addEventListener("click", async () => {

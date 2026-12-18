@@ -1,29 +1,111 @@
 <%- include("partials/header") %>
+<% const base = "/u/" + encodeURIComponent(profil.username); %>
+<% const virgule = n => String(n).replace(".", ","); %>
+<% const etoiles = r => "★".repeat(Math.floor(r / 2)) + (r % 2 ? "½" : ""); %>
 
-<h2>Statistiques de <%= profil.username %></h2>
-<p>
-  <%= total.n %> film(s) noté(s)
-  <% if (total.n) { %> · moyenne <%= (total.moy / 2).toFixed(1) %>/5<% } %>
-</p>
-
-<h3>Répartition des notes</h3>
-<% const max = Math.max(1, ...compte); %>
-<% for (let note = 1; note <= 10; note++) { %>
-  <div class="stat-ligne">
-    <span><%= note / 2 %></span>
-    <div class="stat-barre" style="width: <%= compte[note] / max * 100 %>%"></div>
-    <span><%= compte[note] %></span>
+<div class="stats-page">
+  <div class="stats-tete">
+    <a class="stats-retour" href="<%= base %>"><img class="mini-avatar" src="<%= base %>/avatar" alt=""><%= profil.username %></a>
+    <h1>Statistiques</h1>
   </div>
-<% } %>
 
-<h3>Films vus par année</h3>
-<% if (parAnnee.length === 0) { %>
-  <p>Aucune date de visionnage renseignée.</p>
-<% } %>
-<ul>
-  <% for (const a of parAnnee) { %>
-    <li><%= a.annee %> : <%= a.n %> film(s)</li>
+  <% if (!total.n && !vus.n) { %>
+    <p class="vide">Pas encore de film noté : les statistiques apparaîtront dès le premier avis.</p>
+  <% } else { %>
+
+  <div class="stats-chiffres">
+    <div><b><%= vus.n || total.n %></b><small>films vus</small></div>
+    <div><b><%= vus.cetteAnnee || 0 %></b><small>en <%= new Date().getFullYear() %></small></div>
+    <div><b><%= total.n ? virgule((total.moy / 2).toFixed(1)) : "–" %> <span class="or">★</span></b><small>note moyenne</small></div>
+    <div><b><%= total.critiques || 0 %></b><small>critique<%= total.critiques > 1 ? "s" : "" %> écrite<%= total.critiques > 1 ? "s" : "" %></small></div>
+  </div>
+
+  <% if (jourFav || moisRecord || vus.revus) { %>
+    <ul class="stats-faits">
+      <% if (jourFav) { %><li>Jour préféré : <b><%= jourFav.nom %></b> <span>(<%= jourFav.n %> films)</span></li><% } %>
+      <% if (moisRecord) { %><li>Record : <b><%= moisRecord.n %> films</b> en <%= moisRecord.nom %></li><% } %>
+      <% if (vus.revus) { %><li><b><%= vus.revus %></b> revisionnage<%= vus.revus > 1 ? "s" : "" %></li><% } %>
+    </ul>
   <% } %>
-</ul>
+
+  <div class="stats-grille">
+    <section class="stats-bloc">
+      <div class="titre-section"><h2>Les 12 derniers mois</h2></div>
+      <% const maxMois = Math.max(1, ...parMois.map(m => m.n)); %>
+      <div class="barres" role="img" aria-label="Films vus par mois sur les 12 derniers mois : <%= parMois.map(m => m.nom + ' ' + m.n).join(', ') %>">
+        <% for (const m of parMois) { %>
+          <div class="barre-col">
+            <span class="barre-val"><%= m.n || "" %></span>
+            <span class="baton <%= m.n ? '' : 'zero' %>" style="height: <%= m.n ? Math.max(4, m.n / maxMois * 100) : 0 %>%"></span>
+            <small><%= m.nom %></small>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="stats-bloc">
+      <div class="titre-section"><h2>Notes</h2><span><%= total.n %> avis</span></div>
+      <% const maxNote = Math.max(1, ...compte); %>
+      <div class="barres notes" aria-label="Répartition des notes, d'une demi-étoile à 5 étoiles">
+        <% for (let n = 1; n <= 10; n++) { %>
+          <% const lab = String(n / 2).replace(".", ",") + " ★"; %>
+          <div class="barre-col" tabindex="0" aria-label="<%= lab %> : <%= compte[n] %> avis">
+            <span class="barre-val"><%= compte[n] || "" %></span>
+            <span class="baton <%= compte[n] ? '' : 'zero' %>" style="height: <%= compte[n] ? Math.max(4, compte[n] / maxNote * 100) : 0 %>%"></span>
+            <small class="note-sous"><%= lab %></small>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <% if (parDecennie.length) { %>
+      <section class="stats-bloc">
+        <div class="titre-section"><h2>Par décennie de sortie</h2></div>
+        <% const maxDec = Math.max(...parDecennie.map(x => x.n)); %>
+        <ul class="lignes">
+          <% for (const x of parDecennie) { %>
+            <li>
+              <span class="ligne-nom">années <%= String(x.dec).slice(2) %></span>
+              <span class="ligne-piste"><span style="width: <%= x.n / maxDec * 100 %>%"></span></span>
+              <span class="ligne-n"><%= x.n %></span>
+              <span class="ligne-moy"><%= virgule((x.moy / 2).toFixed(1)) %> <span class="or">★</span></span>
+            </li>
+          <% } %>
+        </ul>
+      </section>
+    <% } %>
+
+    <% if (parAnnee.length) { %>
+      <section class="stats-bloc">
+        <div class="titre-section"><h2>Par année</h2></div>
+        <% const maxAn = Math.max(...parAnnee.map(x => x.n)); %>
+        <ul class="lignes">
+          <% for (const x of parAnnee) { %>
+            <li>
+              <span class="ligne-nom"><%= x.annee %></span>
+              <span class="ligne-piste"><span style="width: <%= x.n / maxAn * 100 %>%"></span></span>
+              <span class="ligne-n"><%= x.n %></span>
+            </li>
+          <% } %>
+        </ul>
+      </section>
+    <% } %>
+  </div>
+
+  <% if (mieuxNotes.length) { %>
+    <section class="stats-bloc">
+      <div class="titre-section"><h2>Les mieux notés</h2><a href="<%= base %>/films">Tous les films</a></div>
+      <div class="stats-top">
+        <% for (const f of mieuxNotes) { %>
+          <a href="/films/<%= f.id %>">
+            <% if (f.poster_path) { %><img src="https://image.tmdb.org/t/p/w185<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy"><% } else { %><span class="affiche-vide"><%= f.title %></span><% } %>
+            <span class="etoiles"><%= etoiles(f.rating) %></span>
+          </a>
+        <% } %>
+      </div>
+    </section>
+  <% } %>
+  <% } %>
+</div>
 
 <%- include("partials/footer") %>
