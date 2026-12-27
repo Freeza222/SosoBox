@@ -411,28 +411,35 @@ app.post("/pseudo", (req, res) => {
   res.redirect("/u/" + encodeURIComponent(nouveau));
 });
 
+// tris des listes de films (clé → [libellé, ORDER BY]) ; "titre" est trié en JS pour bien gérer les accents
+const TRI_SORTIE = { sortie: ["Sortie récente", "f.year IS NULL, f.year DESC"], ancien: ["Sortie ancienne", "f.year IS NULL, f.year ASC"], titre: ["Titre A → Z", "f.title"] };
+const TRIS_VUS = { recent: ["Vus récemment", "r.watched_on DESC, r.id DESC"], note: ["Mieux notés", "r.rating DESC, r.watched_on DESC"], "note-basse": ["Moins bien notés", "r.rating ASC, r.watched_on DESC"], ...TRI_SORTIE };
+const TRIS_WATCHLIST = { recent: ["Ajoutés récemment", "w.created_at DESC"], vieux: ["Ajoutés il y a longtemps", "w.created_at ASC"], ...TRI_SORTIE };
+function listeTriee(sql, id, tris, demande) {
+  const tri = tris[demande] ? demande : Object.keys(tris)[0];
+  const films = db.prepare(sql + " ORDER BY " + tris[tri][1]).all(id);
+  if (tri === "titre") films.sort((a, b) => a.title.localeCompare(b.title, "fr"));
+  return { tri, films, tris: Object.entries(tris).map(([cle, [nom]]) => ({ cle, nom })) };
+}
+
 app.get("/u/:username/films", (req, res) => {
   const profil = db.prepare("SELECT id, username FROM users WHERE username = ?").get(req.params.username);
   if (!profil) return res.status(404).send("Utilisateur introuvable");
-  const films = db.prepare(`
+  const { tri, films, tris } = listeTriee(`
     SELECT f.id, f.title, f.year, f.poster_path, r.rating
     FROM reviews r JOIN films f ON f.id = r.film_id
-    WHERE r.user_id = ?
-    ORDER BY r.watched_on DESC, r.id DESC
-  `).all(profil.id);
-  res.render("films-vus", { profil, films, titre: "Films vus par " + profil.username });
+    WHERE r.user_id = ?`, profil.id, TRIS_VUS, req.query.tri);
+  res.render("films-vus", { profil, films, tri, tris, titre: "Films vus par " + profil.username });
 });
 
 app.get("/u/:username/a-voir", (req, res) => {
   const profil = db.prepare("SELECT id, username FROM users WHERE username = ?").get(req.params.username);
   if (!profil) return res.status(404).send("Utilisateur introuvable");
-  const films = db.prepare(`
+  const { tri, films, tris } = listeTriee(`
     SELECT f.id, f.title, f.year, f.poster_path
     FROM watchlist w JOIN films f ON f.id = w.film_id
-    WHERE w.user_id = ?
-    ORDER BY w.created_at DESC
-  `).all(profil.id);
-  res.render("films-vus", { profil, films, titre: "Watchlist de " + profil.username });
+    WHERE w.user_id = ?`, profil.id, TRIS_WATCHLIST, req.query.tri);
+  res.render("films-vus", { profil, films, tri, tris, titre: "Watchlist de " + profil.username });
 });
 
 // Badges hors film du jour : tout se compte dans la base, rien à stocker
@@ -1079,9 +1086,20 @@ app.get("/personnes/:id", async (req, res) => {
   const vus = liste.filter(f => mesNotes.has(f.id));
   const moyenne = vus.length ? vus.reduce((s, f) => s + mesNotes.get(f.id), 0) / vus.length / 2 : null;
   const pasVus = req.query.pasvus === "1";
-  const films = pasVus ? liste.filter(f => !mesNotes.has(f.id)) : liste;
+  const films = pasVus ? liste.filter(f => !mesNotes.has(f.id)) : [...liste];
 
-  res.render("personne", { p, role, realise, joue, films, total: liste.length, nbVus: vus.length, moyenne, mesNotes, pasVus });
+  // tri (la liste arrive du plus récent au plus ancien ; sort() est stable, donc les égalités gardent cet ordre)
+  const noteTmdb = f => f.vote_count >= 20 ? f.vote_average : 0; // peu de votes = note pas fiable
+  const tris = { recent: ["Plus récents"], ancien: ["Plus anciens"], populaire: ["Plus populaires"], note: ["Mieux notés"] };
+  if (req.session.userId) tris.ma = ["Ma note"];
+  const tri = tris[req.query.tri] ? req.query.tri : "recent";
+  if (tri === "ancien") films.reverse().sort((a, b) => !a.release_date - !b.release_date);
+  if (tri === "populaire") films.sort((a, b) => b.popularity - a.popularity);
+  if (tri === "note") films.sort((a, b) => noteTmdb(b) - noteTmdb(a));
+  if (tri === "ma") films.sort((a, b) => (mesNotes.get(b.id) || 0) - (mesNotes.get(a.id) || 0));
+
+  res.render("personne", { p, role, realise, joue, films, total: liste.length, nbVus: vus.length, moyenne, mesNotes, pasVus,
+    tri, tris: Object.entries(tris).map(([cle, [nom]]) => ({ cle, nom })) });
 });
 
 app.get("/api/suggestions", async (req, res) => {

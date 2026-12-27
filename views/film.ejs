@@ -193,6 +193,16 @@
     };
   }
 
+  // retour après favori / à voir / avis : petit « pop » sur le bouton concerné (s'il est maintenant actif)
+  const pop = sessionStorage.getItem("pop");
+  sessionStorage.removeItem("pop");
+  if (pop) {
+    const cibles = pop.endsWith("/review")
+      ? document.querySelectorAll(".actions-trio > .action, .action-ligne .etoiles")
+      : document.querySelectorAll(`form[action="${pop}"] .action.fait`);
+    cibles.forEach(c => c.classList.add("pop"));
+  }
+
   // arrivé par le bouton « Noter » : la fenêtre de notation s'ouvre directement
   if (new URLSearchParams(location.search).has("noter")) document.getElementById("avis")?.showModal();
 </script>

@@ -1525,3 +1525,71 @@ dialog[open]:not(.fermeture)::backdrop { animation: fond-arrive .22s ease-out; }
   .accueil .vide-amis, .accueil .accueil-amis p { font-size: 1rem; }
 }
 @media (min-width: 961px) { body:has(.accueil) .barre-dedans { max-width: 1340px; } } /* la barre du haut reste alignée avec l accueil élargi */
+
+/* Transitions entre pages (View Transitions natives ; ignorées par les navigateurs qui ne les gèrent pas) */
+@view-transition { navigation: auto; }
+.barre { view-transition-name: barre; }
+.dock { view-transition-name: dock; }
+::view-transition-old(root) { animation: page-part .16s ease-in both; }
+::view-transition-new(root) { animation: page-arrive .28s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes page-part { to { opacity: 0; } }
+@keyframes page-arrive { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+/* Affiche qui s'agrandit de la liste vers la fiche film */
+.film-affiche { view-transition-name: affiche; }
+::view-transition-group(affiche) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(affiche), ::view-transition-new(affiche) { height: 100%; object-fit: cover; }
+
+/* Affiches en fondu dès qu'elles sont chargées (classe .js posée par header.ejs) */
+.js img[src*="image.tmdb.org"]:not(.charge, .film-affiche) { opacity: 0; }
+img.charge:not(.film-affiche) { animation: fondu .35s ease; }
+@keyframes fondu { from { opacity: 0; } }
+
+/* « Pop » des boutons Favori / À voir / Vu */
+.action svg { transition: transform .1s; }
+.action:active svg { transform: scale(.86); }
+.action-ligne .etoiles { display: inline-block; }
+.action.pop svg, .action-ligne .etoiles.pop { animation: bouton-pop .5s .15s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes bouton-pop { 40% { transform: scale(1.35); } }
+
+@media (prefers-reduced-motion: reduce) {
+  img.charge, .action.pop svg, .action-ligne .etoiles.pop { animation: none; }
+}
+
+/* Menu de tri (fiches acteur/réalisateur, films vus, watchlist) */
+.tri { display: inline-flex; align-items: center; gap: .5rem; margin: 0; font-size: .85rem; color: var(--lien); }
+.tri select { height: 36px; padding: 0 2rem 0 .8rem; border-radius: 999px; border: 1px solid var(--bordure); background: var(--carte) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A39B90' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7rem center / 14px; color: var(--texte); font-size: .85rem; font-weight: 600; appearance: none; cursor: pointer; }
+.tri select:hover { border-color: var(--lien); }
+.filtre-vus { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem 1.5rem; }
+.liste-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
+.liste-tete h2 { margin: 0; }
+.liste-nb { font-size: .9rem; font-weight: 600; color: var(--lien); margin-left: .3rem; }
+.filmo .affiche-vide { border: 2px solid var(--bordure); border-radius: 8px; }
+.filmo a { text-decoration: none; }
+
+/* Menu de tri : liste déroulante stylée (select personnalisable, Chrome/Edge récents ; ailleurs la liste native reste) */
+.tri select { transition: border-color .15s, background-color .15s; }
+.tri select:focus-visible { outline: 2px solid var(--rouge); outline-offset: 2px; }
+@supports (appearance: base-select) {
+  .tri select, .tri ::picker(select) { appearance: base-select; }
+  .tri select { display: inline-flex; align-items: center; background-image: none; padding-right: .7rem; }
+  .tri select::picker-icon { content: ""; width: 14px; height: 14px; margin-left: .45rem; background: currentColor; color: var(--lien);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate .2s; }
+  .tri select:open::picker-icon { rotate: 180deg; }
+  .tri select:open { border-color: var(--lien); background-color: var(--carte-2); }
+  .tri ::picker(select) { margin-top: 6px; padding: 6px; min-width: anchor-size(width); border: 1px solid var(--bordure); border-radius: 14px;
+    background: var(--carte); color: var(--texte); box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+    opacity: 0; translate: 0 -6px; transition: opacity .16s, translate .16s, display .16s allow-discrete, overlay .16s allow-discrete; }
+  .tri select:open::picker(select) { opacity: 1; translate: 0; }
+  @starting-style { .tri select:open::picker(select) { opacity: 0; translate: 0 -6px; } }
+  .tri option { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; border-radius: 9px; font-size: .88rem; font-weight: 500; color: var(--texte-2); cursor: pointer; }
+  .tri option:hover, .tri option:focus-visible { background: var(--carte-2); color: var(--texte); outline: none; }
+  .tri option:checked { color: var(--texte); font-weight: 700; }
+  .tri option::checkmark { order: 1; margin-left: auto; content: "✓"; color: var(--rouge); font-weight: 800; }
+  .tri option:not(:checked)::checkmark { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .tri ::picker(select), .tri select::picker-icon { transition: none; } }

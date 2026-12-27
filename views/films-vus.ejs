@@ -1,20 +1,28 @@
 <%- include("partials/header") %>
+<% const virgule = n => String(n).replace(".", ","); %>
 
-<h2><%= titre %> (<%= films.length %>)</h2>
+<div class="etroit">
+  <div class="liste-tete">
+    <h2><%= titre %> <span class="liste-nb"><%= films.length %></span></h2>
+    <% if (films.length > 1) { %><form><%- include('partials/tri') %></form><% } %>
+  </div>
 
-<% if (films.length === 0) { %>
-  <p>Aucun film pour l'instant.</p>
-<% } %>
-
-<ul class="resultats" style="list-style:none; padding:0">
-  <% for (const f of films) { %>
-    <li>
-      <a href="/films/<%= f.id %>">
-        <% if (f.poster_path) { %><img src="https://image.tmdb.org/t/p/w342<%= f.poster_path %>" alt=""><% } %>
-        <%= f.title %> (<%= f.year %>)<% if (f.rating) { %> · <%= f.rating / 2 %>/5<% } %>
-      </a>
-    </li>
+  <% if (films.length === 0) { %>
+    <p class="vide">Aucun film pour l'instant.</p>
   <% } %>
-</ul>
+
+  <ul class="filmo">
+    <% for (const f of films) { %>
+      <li>
+        <a href="/films/<%= f.id %>" title="<%= f.title %>">
+          <% if (f.poster_path) { %><img src="https://image.tmdb.org/t/p/w342<%= f.poster_path %>" alt="<%= f.title %>" loading="lazy">
+          <% } else { %><span class="affiche-vide"><%= f.title %></span><% } %>
+          <% if (f.rating) { %><span class="ma-note">★ <%= virgule(f.rating / 2) %></span><% } %>
+        </a>
+        <small><%= f.title %><% if (f.year) { %> · <%= f.year %><% } %></small>
+      </li>
+    <% } %>
+  </ul>
+</div>
 
 <%- include("partials/footer") %>

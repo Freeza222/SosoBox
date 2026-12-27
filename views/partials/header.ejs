@@ -137,6 +137,24 @@
 <main class="page">
 <script src="/suggestions.js" defer></script>
 <script>
+  // affiches : invisibles jusqu'à leur chargement, puis fondu (voir .charge dans style.css)
+  document.documentElement.classList.add("js");
+  const affichePrete = e => { if (e.target.tagName === "IMG") e.target.classList.add("charge"); };
+  document.addEventListener("load", affichePrete, true);
+  document.addEventListener("error", affichePrete, true);
+  // clic sur une affiche : elle s'agrandit jusqu'à sa place sur la fiche film (transition entre pages)
+  document.addEventListener("click", e => {
+    const img = e.target.closest('a[href^="/films/"]')?.querySelector("img");
+    if (!img) return;
+    document.querySelectorAll(".film-affiche").forEach(x => x.style.viewTransitionName = "none");
+    img.style.viewTransitionName = "affiche";
+  });
+  addEventListener("pageshow", () => document.querySelectorAll("img[style]").forEach(x => x.style.viewTransitionName = ""));
+  // favori / à voir / avis envoyés : la fiche film rechargée fera « pop » sur le bouton
+  document.addEventListener("submit", e => {
+    const a = e.target.getAttribute("action") || "";
+    if (/\/(favori|a-voir|review)$/.test(a)) sessionStorage.setItem("pop", a);
+  }, true);
   // fermer une fenêtre en la faisant descendre (ensuite : ce qu'on fait une fois l'animation finie)
   function fermerFenetre(d, ensuite) {
     if (!d.open || d.classList.contains("fermeture")) return;

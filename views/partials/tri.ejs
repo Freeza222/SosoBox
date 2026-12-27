@@ -1,0 +1,6 @@
+<label class="tri">Trier
+  <select name="tri" onchange="this.form.submit()">
+    <% for (const t of tris) { %><option value="<%= t.cle %>" <%= t.cle === tri ? "selected" : "" %>><%= t.nom %></option><% } %>
+  </select>
+</label>
+<noscript><button class="petit">OK</button></noscript>

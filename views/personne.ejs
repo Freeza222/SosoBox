@@ -19,17 +19,18 @@
 
   <% if (realise.length && joue.length) { %>
     <nav class="bascule" aria-label="Rôle">
-      <a href="?role=real" class="<%= role === 'real' ? 'actif' : '' %>">Réalisateur · <%= realise.length %></a>
-      <a href="?role=acteur" class="<%= role === 'acteur' ? 'actif' : '' %>">Acteur · <%= joue.length %></a>
+      <a href="?role=real&tri=<%= tri %>" class="<%= role === 'real' ? 'actif' : '' %>">Réalisateur · <%= realise.length %></a>
+      <a href="?role=acteur&tri=<%= tri %>" class="<%= role === 'acteur' ? 'actif' : '' %>">Acteur · <%= joue.length %></a>
     </nav>
   <% } %>
 
-  <% if (user) { %>
-    <form class="filtre-vus">
-      <input type="hidden" name="role" value="<%= role %>">
+  <form class="filtre-vus">
+    <input type="hidden" name="role" value="<%= role %>">
+    <% if (user) { %>
       <label><input type="checkbox" name="pasvus" value="1" <%= pasVus ? "checked" : "" %> onchange="this.form.submit()"> Seulement ceux que je n'ai pas vus</label>
-    </form>
-  <% } %>
+    <% } %>
+    <%- include('partials/tri') %>
+  </form>
 
   <ul class="filmo<%= user ? ' avec-notes' : '' %>">
     <% for (const f of films) { const n = mesNotes.get(f.id); %>
