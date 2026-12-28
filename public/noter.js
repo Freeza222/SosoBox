@@ -10,14 +10,18 @@ function etape(noter) {
   form.hidden = !noter;
 }
 
+// sur téléphone, le clavier ne s'ouvre que quand on touche le champ
+const tactile = matchMedia("(pointer: coarse)").matches;
+
 for (const lien of document.querySelectorAll("[data-noter]")) lien.addEventListener("click", e => {
   e.preventDefault();
   etape(false);
   fen.showModal();
-  champ.focus();
+  if (tactile) document.activeElement.blur(); // sinon « Annuler » reçoit le focus et s'affiche encadré
+  else champ.focus();
 });
 fen.querySelector("[data-fermer]").onclick = () => fermerFenetre(fen);
-fen.querySelector("[data-retour]").onclick = () => { etape(false); champ.focus(); };
+fen.querySelector("[data-retour]").onclick = () => { etape(false); if (!tactile) champ.focus(); };
 
 let derniere = 0;
 champ.addEventListener("input", async () => {

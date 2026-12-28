@@ -37,7 +37,7 @@
         <div class="titre-section"><h2>Chez tes amis</h2><% if (fil.length) { %><a href="/notifications">Tout voir</a><% } %></div>
         <% if (fil.length) { %>
           <div class="rangee rangee-amis">
-            <% for (const a of fil) { %>
+            <% for (const a of fil.slice(0, 5)) { %>
               <a href="/films/<%= a.film_id %>" title="<%= a.title %>">
                 <% if (a.poster_path) { %><img src="https://image.tmdb.org/t/p/w185<%= a.poster_path %>" alt="<%= a.title %>" loading="lazy">
                 <% } else { %><span class="affiche-vide"><%= a.title %></span><% } %>

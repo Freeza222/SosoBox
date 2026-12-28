@@ -1,6 +1,6 @@
 <%- include('partials/header') %>
 <%
-  const couleur = t => t >= 60 ? "#FF6B3D" : t >= 35 ? "#FFB347" : t >= 15 ? "#CFC7BC" : "#6FA8FF";
+  const couleur = t => t === 100 ? "var(--temp-brulant)" : t >= 60 ? "var(--temp-chaud)" : t >= 35 ? "var(--temp-tiede)" : t >= 15 ? "var(--temp-frais)" : "var(--temp-froid)";
   const lu = { oui: "pareil", mi: "en partie", non: "différent" }; // pour les lecteurs d'écran
 %>
 
@@ -43,7 +43,7 @@
 
       <div class="carres" role="img" aria-label="Tes essais, du premier au dernier : <%= essais.slice().reverse().map(e => e.temp + ' degrés').join(', ') %>">
         <% essais.slice().reverse().forEach((e, i) => { %>
-          <span style="--i: <%= i %>; background: <%= e.temp === 100 ? '#FFC94D' : couleur(e.temp) %>"></span>
+          <span style="--i: <%= i %>; background: <%= couleur(e.temp) %>"></span>
         <% }) %>
       </div>
 
@@ -125,7 +125,7 @@
             <div class="genres-essai" style="--i: <%= grille.length + k %>">
               <span class="sr-only"><%= r.lab %> :</span>
               <% r.pastilles.forEach(g => { %>
-                <span class="pastille-genre<%= g.ok ? ' ok' : '' %>"><%= g.nom %><span class="sr-only"><%= g.ok ? " (en commun)" : " (pas en commun)" %></span></span>
+                <span class="pastille-genre<%= g.ok ? ' ok' : '' %>"><% if (r.lab === "Acteurs") { %><span class="nom-long"><%= g.nom %></span><span class="nom-court"><%= nomCourt(g.nom) %></span><% } else { %><%= g.nom %><% } %><span class="sr-only"><%= g.ok ? " (en commun)" : " (pas en commun)" %></span></span>
               <% }) %>
             </div>
           <% }) %>

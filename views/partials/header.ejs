@@ -1,14 +1,22 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr"<% if (user && user.theme) { %> data-theme="<%= user.theme %>"<% } %>>
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="theme-color" content="#0F0E0D">
+    <script>
+      // thème choisi : celui du compte, sinon celui gardé dans le navigateur (visiteur)
+      (() => {
+        const h = document.documentElement, t = h.dataset.theme || localStorage.getItem("theme");
+        if (t) { h.dataset.theme = t; localStorage.setItem("theme", t); }
+      })();
+      addEventListener("DOMContentLoaded", () => document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.body).backgroundColor);
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Unbounded:wght@500..700&family=Fraunces:opsz,wght@9..144,500..700&family=Nunito:wght@700..900&family=Instrument+Serif&family=Space+Grotesk:wght@500..700&display=swap">
     <link rel="stylesheet" href="/style.css"/>
     <title>SosoBox</title>
     <meta name="description" content="SosoBox : note les films que tu as vus, tiens ton journal et suis ce que regardent tes amis.">
@@ -21,14 +29,17 @@
   <div class="barre-dedans">
     <% if (chemin !== "/") { %>
       <button type="button" class="retour" aria-label="Retour" onclick="retour()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <% } else { %>
+      <span class="retour retour-vide" aria-hidden="true"></span><%# garde la place du bouton : le logo ne bouge pas d'une page à l'autre %>
     <% } %>
     <a class="logo" href="/">sosobox<span>.</span></a>
 
+    <% const liensBarre = [["/", "Accueil", chemin === "/"], ["/jour", "Film du jour", chemin === "/jour"],
+         ["/search", "Films", chemin.startsWith("/search") && locals.onglet !== "users"], ["/search?onglet=users", "Amis", chemin.startsWith("/search") && locals.onglet === "users"]]; %>
     <nav class="barre-liens" aria-label="Navigation principale">
-      <a href="/" class="<%= chemin === '/' ? 'actif' : '' %>">Accueil</a>
-      <a href="/jour" class="<%= chemin === '/jour' ? 'actif' : '' %>">Film du jour</a>
-      <a href="/search" class="<%= chemin.startsWith('/search') ? 'actif' : '' %>">Films</a>
-      <a href="/search?onglet=users">Amis</a>
+      <% for (const [href, nom, actif] of liensBarre) { %>
+        <a href="<%= href %>" class="<%= actif ? 'actif' : '' %>"><%= nom %><% if (actif) { %><i class="trait-actif" aria-hidden="true"></i><% } %></a>
+      <% } %>
     </nav>
 
     <form class="barre-recherche" action="/search" role="search" autocomplete="off">
@@ -57,6 +68,7 @@
             <a href="<%= moi %>/badges">SosoBadges</a>
             <a href="<%= moi %>/stats">Statistiques</a>
             <a href="/import">Importer Letterboxd</a>
+            <button type="button" class="bulle-bouton" data-theme-ouvrir>Changer le thème</button>
             <form method="post" action="/logout"><button>Se déconnecter</button></form>
           </nav>
         </details>
@@ -134,12 +146,86 @@
 </dialog>
 <script src="/noter.js" defer></script>
 <% } %>
+<dialog id="choix-theme" aria-labelledby="choix-theme-titre">
+  <form method="dialog" class="theme-form">
+    <h3 id="choix-theme-titre">Choisis ton ambiance</h3>
+    <p class="theme-aide">Tu pourras la changer quand tu veux depuis ton profil.</p>
+    <div class="theme-grille">
+      <label class="theme-carte">
+        <input type="radio" name="theme" value="salle">
+        <span class="theme-apercu" data-theme="salle"><em>Aa</em><i></i></span>
+        <b>Salle</b><small>Salle obscure, grain de pellicule</small>
+      </label>
+      <label class="theme-carte">
+        <input type="radio" name="theme" value="minuit">
+        <span class="theme-apercu" data-theme="minuit"><em>Aa</em><i></i></span>
+        <b>Minuit</b><small>Ciel étoilé, lueurs néon</small>
+      </label>
+      <label class="theme-carte">
+        <input type="radio" name="theme" value="foret">
+        <span class="theme-apercu" data-theme="foret"><em>Aa</em><i></i></span>
+        <b>Forêt</b><small>Sous-bois, lumière filtrée</small>
+      </label>
+      <label class="theme-carte">
+        <input type="radio" name="theme" value="rose">
+        <span class="theme-apercu" data-theme="rose"><em>Aa</em><i></i></span>
+        <b>Rose</b><small>Guimauve et pastel, clair</small>
+      </label>
+      <label class="theme-carte">
+        <input type="radio" name="theme" value="lavande">
+        <span class="theme-apercu" data-theme="lavande"><em>Aa</em><i></i></span>
+        <b>Lavande</b><small>Violet poudré, clair</small>
+      </label>
+      <label class="theme-carte">
+        <input type="radio" name="theme" value="givre">
+        <span class="theme-apercu" data-theme="givre"><em>Aa</em><i></i></span>
+        <b>Givre</b><small>Matin d’hiver, clair</small>
+      </label>
+    </div>
+    <button class="theme-ok" value="ok">C’est parti</button>
+  </form>
+</dialog>
+<script>
+  // choix du thème : proposé à la première visite, puis depuis le profil ; on voit le résultat en direct
+  (() => {
+    const d = document.getElementById("choix-theme"), h = document.documentElement;
+    const connecte = <%= user ? "true" : "false" %>, duCompte = <%- JSON.stringify(user ? user.theme : null) %>;
+    const enregistrer = t => connecte && fetch("/theme", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "theme=" + t });
+    const appliquer = t => {
+      h.dataset.theme = t;
+      localStorage.setItem("theme", t);
+      document.querySelector('meta[name="theme-color"]').content = getComputedStyle(h).getPropertyValue("--fond").trim();
+    };
+    const ouvrir = () => {
+      const t = h.dataset.theme || "salle";
+      (d.querySelector(`input[value="${t}"]`) || d.querySelector("input")).checked = true;
+      d.dataset.avant = t;
+      d.returnValue = "";
+      d.showModal();
+    };
+    d.addEventListener("change", e => appliquer(e.target.value));
+    const valider = () => {
+      const t = d.querySelector("input:checked").value;
+      appliquer(t); enregistrer(t);
+      localStorage.setItem("theme-vu", "1");
+    };
+    d.querySelector("form").addEventListener("submit", valider);
+    // fermée sans valider : la première fois on garde ce qui est coché, sinon on remet l'ancien thème
+    d.addEventListener("close", () => {
+      if (d.returnValue === "ok") return;
+      if (localStorage.getItem("theme-vu")) appliquer(d.dataset.avant); else valider();
+    });
+    document.addEventListener("click", e => { if (e.target.closest("[data-theme-ouvrir]")) { e.preventDefault(); e.target.closest("details")?.removeAttribute("open"); ouvrir(); } });
+    if (duCompte) localStorage.setItem("theme-vu", "1");
+    else if (connecte && localStorage.getItem("theme-vu")) enregistrer(h.dataset.theme || "salle"); // choisi avant de créer son compte
+    else if (!localStorage.getItem("theme-vu")) ouvrir();
+  })();
+</script>
 <main class="page">
 <script src="/suggestions.js" defer></script>
 <script>
-  // affiches : invisibles jusqu'à leur chargement, puis fondu (voir .charge dans style.css)
-  document.documentElement.classList.add("js");
-  const affichePrete = e => { if (e.target.tagName === "IMG") e.target.classList.add("charge"); };
+  // affiches lentes à charger : petit fondu à leur arrivée (celles déjà en cache s'affichent tout de suite, pour que la page arrive complète)
+  const affichePrete = e => { if (e.target.tagName === "IMG" && performance.now() > 400) e.target.classList.add("fondu"); };
   document.addEventListener("load", affichePrete, true);
   document.addEventListener("error", affichePrete, true);
   // clic sur une affiche : elle s'agrandit jusqu'à sa place sur la fiche film (transition entre pages)
@@ -164,6 +250,48 @@
     d.classList.add("fermeture");
     d.addEventListener("animationend", fin, { once: true });
     setTimeout(fin, 350); // au cas où l'animation ne se termine pas (onglet en arrière-plan…)
+  }
+  // sur téléphone, la fenêtre « J'ai vu… » suit le doigt quand on la tire par le haut : assez bas (ou d'un geste vif) elle se ferme, sinon elle revient
+  const nv = document.getElementById("noter-vite");
+  nv?.addEventListener("pointerdown", e => {
+    if (innerWidth > 600 || !e.target.closest(".poignee, .nv-tete") || e.target.closest("button")) return;
+    const y0 = e.clientY, t0 = e.timeStamp;
+    let dy = 0;
+    const bouge = ev => {
+      dy = ev.clientY - y0;
+      nv.style.transform = `translateY(${dy > 0 ? dy : dy / 6}px)`; // vers le haut : elle résiste
+    };
+    const lache = ev => {
+      removeEventListener("pointermove", bouge);
+      removeEventListener("pointerup", lache);
+      removeEventListener("pointercancel", lache);
+      nv.classList.remove("tire");
+      const vif = dy > 40 && dy / (ev.timeStamp - t0) > .6;
+      if (dy > nv.offsetHeight * .3 || vif) {
+        nv.style.transform = "translateY(100%)";
+        setTimeout(() => { nv.close(); nv.style.transform = ""; }, 220);
+      } else nv.style.transform = "";
+    };
+    nv.classList.add("tire");
+    addEventListener("pointermove", bouge);
+    addEventListener("pointerup", lache);
+    addEventListener("pointercancel", lache);
+  });
+  // iPhone : quand le clavier s'ouvre, « J'ai vu… » se cale dans la partie de l'écran encore visible (sinon elle passe sous le clavier)
+  if (nv && window.visualViewport) {
+    const caler = () => {
+      if (!nv.open) return;
+      const vv = visualViewport, clavier = innerWidth <= 600 && innerHeight - vv.height > 120;
+      // la fenêtre descend jusque sous le clavier (on ne voit plus la page à travers la barre de Safari),
+      // et une marge de la hauteur du clavier garde son contenu dans la partie visible
+      const cache = innerHeight - vv.height - vv.offsetTop;
+      Object.assign(nv.style, clavier
+        ? { top: vv.offsetTop + "px", bottom: "auto", margin: "0", height: innerHeight - vv.offsetTop + "px", maxHeight: "none", paddingBottom: cache + 18 + "px" }
+        : { top: "", bottom: "", margin: "", height: "", maxHeight: "", paddingBottom: "" });
+    };
+    visualViewport.addEventListener("resize", caler);
+    visualViewport.addEventListener("scroll", caler);
+    nv.addEventListener("close", () => { nv.style.top = nv.style.bottom = nv.style.margin = nv.style.height = nv.style.maxHeight = nv.style.paddingBottom = ""; });
   }
   // toucher le fond assombri autour de la fenêtre
   document.addEventListener("click", e => {

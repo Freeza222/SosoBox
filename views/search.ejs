@@ -8,7 +8,7 @@
   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
     <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
   </svg>
-  <input name="q" value="<%= q %>" placeholder="<%= fav ? 'Chercher un film à ajouter' : noter ? 'Titre du film…' : 'Un film, un ami…' %>" <%= noter ? 'autofocus' : '' %> autocomplete="off" aria-label="Rechercher">
+  <input name="q" value="<%= q %>" placeholder="<%= fav ? 'Chercher un film à ajouter' : noter ? 'Titre du film…' : onglet === 'users' ? 'Chercher un pseudo…' : 'Un film, un ami…' %>" <%= noter ? 'autofocus' : '' %> autocomplete="off" aria-label="Rechercher">
   <% if (!noter) { %><div class="sugg-boite"></div><% } %>
   <% if (noter) { %><input type="hidden" name="noter" value="1"><% } %>
   <% if (fav) { %><input type="hidden" name="fav" value="1"><% } %>
@@ -59,6 +59,20 @@
   <% } else { %>
     <%- include('partials/grille', { films, suite }) %>
   <% } %>
+<% } else if (onglet === "users") { %>
+  <h2 class="etiquette">Tes amis</h2>
+  <% if (!user) { %><p class="gens-vide"><a href="/login">Connecte-toi</a> pour retrouver tes amis.</p>
+  <% } else if (amis.length === 0) { %><p class="gens-vide">Tu ne suis encore personne. Cherche un pseudo ci-dessus pour ajouter un ami.</p><% } %>
+  <ul class="gens">
+    <% for (const g of amis) { %>
+      <li>
+        <a href="/u/<%= encodeURIComponent(g.username) %>">
+          <img class="avatar-nav" src="/u/<%= encodeURIComponent(g.username) %>/avatar" alt="" loading="lazy">
+          <%= g.username %>
+        </a>
+      </li>
+    <% } %>
+  </ul>
 <% } else if (genreChoisi) { %>
   <p><a class="pilule" href="/search<%= fav ? '?fav=1' : '' %>">← Tous les genres</a></p>
   <h2><%= genreChoisi.name %></h2>

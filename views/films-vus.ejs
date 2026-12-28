@@ -1,11 +1,25 @@
 <%- include("partials/header") %>
 <% const virgule = n => String(n).replace(".", ","); %>
 
+<% const notes = films.filter(f => f.rating);
+   const moyenne = notes.length ? virgule((notes.reduce((s, f) => s + f.rating, 0) / notes.length / 2).toFixed(1)) : null; %>
 <div class="etroit">
-  <div class="liste-tete">
-    <h2><%= titre %> <span class="liste-nb"><%= films.length %></span></h2>
-    <% if (films.length > 1) { %><form><%- include('partials/tri') %></form><% } %>
-  </div>
+  <header class="liste-entete">
+    <a class="liste-qui" href="/u/<%= profil.username %>">
+      <img src="/u/<%= profil.username %>/avatar" alt=""><%= profil.username %>
+    </a>
+    <h1><%= vue === "films" ? "Films vus" : "Watchlist" %></h1>
+    <p class="liste-chiffres">
+      <span><b><%= films.length %></b> film<%= films.length > 1 ? "s" : "" %></span>
+      <% if (moyenne) { %><span><b>★ <%= moyenne %></b> de moyenne</span><% } %>
+    </p>
+    <nav class="liste-onglets">
+      <a href="/u/<%= profil.username %>/films" class="<%= vue === 'films' ? 'actif' : '' %>">Films vus</a>
+      <a href="/u/<%= profil.username %>/a-voir" class="<%= vue === 'a-voir' ? 'actif' : '' %>">Watchlist</a>
+    </nav>
+  </header>
+
+  <% if (films.length > 1) { %><div class="liste-tete"><form><%- include('partials/tri') %></form></div><% } %>
 
   <% if (films.length === 0) { %>
     <p class="vide">Aucun film pour l'instant.</p>

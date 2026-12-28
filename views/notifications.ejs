@@ -1,34 +1,59 @@
 <%- include('partials/header') %>
+<%
+  const ilYa = d => {
+    const s = (Date.now() - new Date(d.replace(" ", "T") + "Z")) / 1000;
+    if (s < 60) return "à l'instant";
+    if (s < 3600) return Math.floor(s / 60) + " min";
+    if (s < 86400) return Math.floor(s / 3600) + " h";
+    if (s < 604800) return Math.floor(s / 86400) + " j";
+    return new Date(d.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  };
+  const nbNouveaux = l => l.filter(x => x.nouveau).length;
+  const lien = u => "/u/" + encodeURIComponent(u);
+%>
 
-<section class="notifs">
+<section class="notifs etroit">
   <h1>Notifications</h1>
 
-  <h2>Nouveaux abonnés</h2>
-  <% if (abonnes.length === 0) { %><p>Personne ne s'est encore abonné à toi.</p><% } %>
-  <ul class="fil">
+  <div class="notifs-tete">
+    <h2>Nouveaux abonnés</h2>
+    <% if (nbNouveaux(abonnes)) { %><span class="notifs-nb"><%= nbNouveaux(abonnes) %> nouveau<%= nbNouveaux(abonnes) > 1 ? "x" : "" %></span><% } %>
+  </div>
+  <% if (abonnes.length === 0) { %><p class="vide">Personne ne s'est encore abonné à toi.</p><% } %>
+  <ul class="notifs-liste">
     <% for (const a of abonnes) { %>
-        <li class="<%= a.nouveau ? 'nouveau' : '' %> ligne-suivi">
-          <span><a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a> s'est abonné à toi</span>
-            <% if (a.je_suis) { %>
-              <span class="suivi-ok">Tu le suis</span>
-            <% } else { %>
-              <form method="post" action="/u/<%= encodeURIComponent(a.username) %>/follow">
-              <input type="hidden" name="retour" value="/notifications">
-              <button>Suivre en retour</button>
+      <li class="<%= a.nouveau ? 'nouveau' : '' %>">
+        <a href="<%= lien(a.username) %>"><img class="notif-avatar" src="<%= lien(a.username) %>/avatar" alt=""></a>
+        <p><a href="<%= lien(a.username) %>"><%= a.username %></a> s'est abonné à toi <time><%= ilYa(a.quand) %></time></p>
+        <% if (a.je_suis) { %>
+          <span class="suivi-ok">Abonné</span>
+        <% } else { %>
+          <form method="post" action="<%= lien(a.username) %>/follow">
+            <input type="hidden" name="retour" value="/notifications">
+            <button class="petit">Suivre</button>
           </form>
         <% } %>
       </li>
     <% } %>
   </ul>
 
-  <h2>Avis de tes amis</h2>
-  <% if (avis.length === 0) { %><p>Aucun nouvel avis de tes abonnements.</p><% } %>
-  <ul class="fil">
+  <div class="notifs-tete">
+    <h2>Avis de tes amis</h2>
+    <% if (nbNouveaux(avis)) { %><span class="notifs-nb"><%= nbNouveaux(avis) %> nouveau<%= nbNouveaux(avis) > 1 ? "x" : "" %></span><% } %>
+  </div>
+  <% if (avis.length === 0) { %><p class="vide">Aucun nouvel avis de tes abonnements.</p><% } %>
+  <ul class="notifs-liste">
     <% for (const a of avis) { %>
       <li class="<%= a.nouveau ? 'nouveau' : '' %>">
-        <a href="/u/<%= encodeURIComponent(a.username) %>"><%= a.username %></a> a noté
-        <a href="/films/<%= a.film_id %>"><%= a.title %></a>
-        <span class="etoiles"><%= "★".repeat(Math.floor(a.rating / 2)) + (a.rating % 2 ? "½" : "") %></span>
+        <a href="<%= lien(a.username) %>"><img class="notif-avatar" src="<%= lien(a.username) %>/avatar" alt=""></a>
+        <p>
+          <a href="<%= lien(a.username) %>"><%= a.username %></a> a noté <a href="/films/<%= a.film_id %>"><%= a.title %></a>
+          <span class="etoiles"><%= "★".repeat(Math.floor(a.rating / 2)) + (a.rating % 2 ? "½" : "") %></span>
+          <time><%= ilYa(a.quand) %></time>
+        </p>
+        <a class="notif-affiche" href="/films/<%= a.film_id %>">
+          <% if (a.poster_path) { %><img src="https://image.tmdb.org/t/p/w92<%= a.poster_path %>" alt="" loading="lazy"><% } %>
+        </a>
       </li>
     <% } %>
   </ul>

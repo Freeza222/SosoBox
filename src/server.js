@@ -33,6 +33,7 @@ try { db.exec("ALTER TABLE users ADD COLUMN banniere_x REAL NOT NULL DEFAULT 50"
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_y REAL NOT NULL DEFAULT 25"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_zoom REAL NOT NULL DEFAULT 100"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_path TEXT"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN theme TEXT"); } catch {}
 try { db.exec("ALTER TABLE users ADD COLUMN banniere_film INTEGER"); } catch {}
 try { db.exec("ALTER TABLE reviews ADD COLUMN revu INTEGER NOT NULL DEFAULT 0"); } catch {}
 db.prepare("DELETE FROM sessions WHERE expire < ?").run(Date.now());
@@ -81,6 +82,8 @@ class SqliteStore extends session.Store {
 
 app.set("view engine", "ejs");
 app.use(express.static("public"));
+// « Timothée Chalamet » → « T. Chalamet » (noms d'acteurs sur téléphone)
+app.locals.nomCourt = nom => { const m = nom.split(" "); return m.length > 1 ? m[0][0] + ". " + m.slice(1).join(" ") : nom; };
 app.use(express.urlencoded({ extended: false }));
 
 app.use(session({
@@ -92,7 +95,7 @@ app.use(session({
 
 app.use((req, res, next) => {
   res.locals.user = req.session.userId
-    ? db.prepare(`SELECT id, username, avatar IS NOT NULL AS has_avatar, is_admin,
+    ? db.prepare(`SELECT id, username, avatar IS NOT NULL AS has_avatar, is_admin, theme,
         (SELECT COUNT(*) FROM reviews WHERE user_id = users.id) AS nb_films,
         (SELECT COUNT(*) FROM follows WHERE followed_id = users.id) AS nb_abonnes
       FROM users WHERE id = ?`).get(req.session.userId) || null
@@ -209,9 +212,13 @@ app.get("/search", async (req, res) => {
         metier: METIERS[p.known_for_department][p.gender === 1 ? 1 : 0],
       }));
   }
+  // onglet Amis sans recherche : les gens que je suis
+  const amis = !q && onglet === "users" && req.session.userId
+    ? db.prepare("SELECT u.username FROM follows f JOIN users u ON u.id = f.followed_id WHERE f.follower_id = ? ORDER BY u.username COLLATE NOCASE").all(req.session.userId)
+    : [];
   const deja = fav ? db.prepare("SELECT film_id FROM favorites WHERE user_id = ?").all(req.session.userId).map(r => r.film_id) : [];
     let genres = [], tendances = [], genreChoisi = null, genreFilms = [];
-  if (!q) {
+  if (!q && onglet === "films") {
     const [g, t] = await Promise.all([
       tmdb("/genre/movie/list?language=fr-FR"),
       tmdb("/trending/movie/week?language=fr-FR"),
@@ -232,7 +239,7 @@ app.get("/search", async (req, res) => {
       genreFilms = pages.flatMap(d => (d ? d.results : [])).slice(0, 35);
     }
   }
-  res.render("search", { q, onglet, fav, noter, deja, films, gens, artistes, genres, tendances, genreChoisi, genreFilms });
+  res.render("search", { q, onglet, fav, noter, deja, films, gens, amis, artistes, genres, tendances, genreChoisi, genreFilms });
 });
 
 app.get("/notifications", (req, res) => {
@@ -240,12 +247,12 @@ app.get("/notifications", (req, res) => {
   const me = req.session.userId;
   const vu = db.prepare("SELECT IFNULL(notif_vu_at, '') AS v FROM users WHERE id = ?").get(me).v;
   const abonnes = db.prepare(`
-  SELECT u.username, f.created_at > ? AS nouveau,
+  SELECT u.username, f.created_at AS quand, f.created_at > ? AS nouveau,
     EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = ? AND x.followed_id = f.follower_id) AS je_suis
   FROM follows f JOIN users u ON u.id = f.follower_id
   WHERE f.followed_id = ? ORDER BY f.created_at DESC LIMIT 20`).all(vu, me, me);
   const avis = db.prepare(`
-    SELECT u.username, r.film_id, r.rating, f.title, r.created_at > ? AS nouveau
+    SELECT u.username, r.film_id, r.rating, f.title, f.poster_path, r.created_at AS quand, r.created_at > ? AS nouveau
     FROM reviews r
     JOIN follows fo ON fo.followed_id = r.user_id AND fo.follower_id = ?
     JOIN users u ON u.id = r.user_id
@@ -429,7 +436,7 @@ app.get("/u/:username/films", (req, res) => {
     SELECT f.id, f.title, f.year, f.poster_path, r.rating
     FROM reviews r JOIN films f ON f.id = r.film_id
     WHERE r.user_id = ?`, profil.id, TRIS_VUS, req.query.tri);
-  res.render("films-vus", { profil, films, tri, tris, titre: "Films vus par " + profil.username });
+  res.render("films-vus", { profil, films, tri, tris, vue: "films" });
 });
 
 app.get("/u/:username/a-voir", (req, res) => {
@@ -439,7 +446,7 @@ app.get("/u/:username/a-voir", (req, res) => {
     SELECT f.id, f.title, f.year, f.poster_path
     FROM watchlist w JOIN films f ON f.id = w.film_id
     WHERE w.user_id = ?`, profil.id, TRIS_WATCHLIST, req.query.tri);
-  res.render("films-vus", { profil, films, tri, tris, titre: "Watchlist de " + profil.username });
+  res.render("films-vus", { profil, films, tri, tris, vue: "a-voir" });
 });
 
 // Badges hors film du jour : tout se compte dans la base, rien à stocker
@@ -535,6 +542,14 @@ app.get("/u/:username/stats", (req, res) => {
     jourFav: jourFav && { nom: JOURS[jourFav.j], n: jourFav.n },
     moisRecord: moisRecord && { nom: new Date(moisRecord.mois + "-15T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }), n: moisRecord.n },
   });
+});
+
+const THEMES = ["salle", "minuit", "foret", "rose", "lavande", "givre"];
+app.post("/theme", (req, res) => {
+  if (!req.session.userId) return res.sendStatus(401);
+  if (!THEMES.includes(req.body.theme)) return res.sendStatus(400);
+  db.prepare("UPDATE users SET theme = ? WHERE id = ?").run(req.body.theme, req.session.userId);
+  res.sendStatus(204);
 });
 
 app.post("/avatar", (req, res) => {
@@ -1189,4 +1204,5 @@ app.post("/admin/avis/:id/supprimer", estAdmin, (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, "127.0.0.1", () => console.log("Serveur lancé sur http://localhost:" + PORT));
+// HOST=0.0.0.0 : joignable depuis les autres appareils du réseau (ex. le téléphone sur le même Wi-Fi)
+app.listen(PORT, process.env.HOST || "127.0.0.1", () => console.log("Serveur lancé sur http://localhost:" + PORT));

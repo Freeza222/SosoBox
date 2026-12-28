@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/server.js",
-    "dev": "node --env-file=.env src/server.js"
+    "dev": "node --env-file=.env src/server.js",
+    "dev:reseau": "HOST=0.0.0.0 node --env-file=.env src/server.js"
   },
   "repository": {
     "type": "git",

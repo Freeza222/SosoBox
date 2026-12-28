@@ -47,11 +47,9 @@
 <script>
   const champ = document.querySelector('.page-acteurs input[name="q"]');
   const boite = document.getElementById("sugg-acteurs");
-  const deja = new Set(<%- JSON.stringify([...choisis]) %>); // ids déjà choisis : ne pas les reproposer
+  const deja = new Set(<%- JSON.stringify([...choisis]) %>);
   let derniere = 0;
 
-  // un petit rond cliquable : il envoie le formulaire de recherche en POST vers /acteurs/<id>
-  // (pas de <form> imbriqué : un formulaire dans un formulaire est interdit en HTML)
   function rond(a) {
     const bouton = document.createElement("button");
     bouton.className = "sugg-acteur";
@@ -61,7 +59,7 @@
     img.src = a.photo ? "https://image.tmdb.org/t/p/w185" + a.photo : "/avatar-defaut.svg";
     img.alt = "";
     const nom = document.createElement("span");
-    nom.textContent = a.nom; // du texte, jamais du HTML
+    nom.textContent = a.nom;
     bouton.append(img, nom);
     return bouton;
   }
@@ -71,24 +69,23 @@
     const q = champ.value.trim();
     if (q.length < 2) { boite.replaceChildren(); return; }
     const acteurs = await (await fetch("/api/acteurs?q=" + encodeURIComponent(q))).json();
-    if (n !== derniere) return; // une frappe plus récente a déjà relancé la recherche
+    if (n !== derniere) return;
     boite.replaceChildren(...acteurs.filter(a => !deja.has(a.id)).map(rond));
   });
 </script>
 <% } %>
 
 <script>
-  // Sur cette page, chercher ou choisir un acteur REMPLACE la page dans l'historique
   document.addEventListener("submit", async e => {
     const f = e.target, b = e.submitter;
     const url = b?.getAttribute("formaction") || f.action;
-    if (!new URL(url, location).pathname.startsWith("/acteurs")) return; // les autres formulaires (barre du haut…) restent normaux
+    if (!new URL(url, location).pathname.startsWith("/acteurs")) return;
     const methode = (b?.getAttribute("formmethod") || f.method).toLowerCase();
     const donnees = new URLSearchParams(new FormData(f, b));
     e.preventDefault();
     if (methode === "get") return location.replace(url.split("?")[0] + "?" + donnees);
-    const r = await fetch(url, { method: "POST", body: donnees }); // le serveur répond par une redirection…
-    location.replace(r.url);                                        // …on va à la page finale sans empiler
+    const r = await fetch(url, { method: "POST", body: donnees });
+    location.replace(r.url);
   });
 </script>
 
