@@ -18,6 +18,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Unbounded:wght@500..700&family=Fraunces:opsz,wght@9..144,500..700&family=Nunito:wght@700..900&family=Instrument+Serif&family=Space+Grotesk:wght@500..700&display=swap">
     <link rel="stylesheet" href="/style.css"/>
+    <%# Précharge une page dès qu'on survole ou touche son lien (Chrome/Android ; ignoré ailleurs). /notifications exclu : l'ouvrir marque tout comme lu. %>
+    <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/notifications"}}, {"not": {"href_matches": "/admin*"}}, {"not": {"href_matches": "/api/*"}}]}, "eagerness": "moderate"}]}</script>
     <title>SosoBox</title>
     <meta name="description" content="SosoBox : note les films que tu as vus, tiens ton journal et suis ce que regardent tes amis.">
     <meta name="google-site-verification" content="NtBaB5EfaNFop_vUZeVat-2FLLEwYQGCTTHHITfryZY" />

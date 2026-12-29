@@ -117,7 +117,7 @@
           <div class="cases">
             <% grille.forEach((c, i) => { %>
               <div class="case case-<%= c.etat %>" style="--i: <%= i %>">
-                <small><%= c.lab %></small><b><%= c.val %></b><span class="sr-only"><%= lu[c.etat] %></span>
+                <small><%= c.lab %></small><b><% if (c.lab === "Casting" && c.val !== "—") { %><span class="nom-long"><%= c.val %></span><span class="nom-court"><%= parseInt(c.val) %></span><% } else { %><%= c.val %><% } %></b><span class="sr-only"><%= lu[c.etat] %></span>
               </div>
             <% }) %>
           </div>

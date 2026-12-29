@@ -1,3 +1,4 @@
+* { -webkit-tap-highlight-color: transparent; } /* pas de flash gris au toucher (iPhone/Android) */
 :root {
   --fond: #0F0E0D;      /* salle */
   --carte: #1A1816;     /* strapontin */
@@ -894,7 +895,6 @@ dialog .revu input { position: absolute; opacity: 0; width: 1px; height: 1px; } 
 .filmo a { position: relative; display: block; }
 .filmo img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; background: var(--carte); border: 2px solid var(--bordure); transition: transform .2s, border-color .2s; }
 .filmo a:hover img { transform: translateY(-4px); border-color: var(--lien); }
-.filmo.avec-notes li:not(.vu) img { opacity: .7; } /* pas encore vus : légèrement éteints */
 .ma-note { position: absolute; top: 6px; right: 6px; padding: 1px 7px; border-radius: 999px; background: var(--or); color: var(--fond); font-size: .75rem; font-weight: 800; }
 .filmo small { display: block; margin-top: .3rem; font-size: .75rem; color: var(--lien); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 600px) { .filmo { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; } }
@@ -903,7 +903,7 @@ dialog .revu input { position: absolute; opacity: 0; width: 1px; height: 1px; } 
 a.acteur { color: var(--texte); text-decoration: none; }
 .rangee a.acteur { flex: 0 0 90px; }
 .rangee a.acteur img { aspect-ratio: 1; border: 0; border-radius: 50%; }
-.rangee a.acteur:hover img { transform: none; outline: 2px solid var(--lien); outline-offset: 2px; }
+.rangee a.acteur:hover img { transform: none; outline: 2px solid var(--lien); outline-offset: -2px; }
 .lien-artiste { color: var(--texte); font-weight: 600; text-decoration: none; }
 .lien-artiste:hover { text-decoration: underline; }
 
@@ -1795,9 +1795,15 @@ img.fondu:not(.film-affiche) { animation: fondu .35s ease; }
   #choix-theme .theme-ok { padding: .7rem; }
 }
 
-/* Film du jour, téléphone : acteurs en « T. Chalamet » dans les bulles pour qu'ils tiennent sur une ligne */
-.pastille-genre .nom-court { display: none; }
+/* Film du jour, téléphone : version courte pour tenir sur une ligne (« T. Chalamet » dans les bulles, « 2 » au lieu de « 2 communs » dans la case Casting) */
+.nom-court { display: none; }
 @media (max-width: 600px) {
-  .pastille-genre .nom-long { display: none; }
-  .pastille-genre .nom-court { display: inline; }
+  .nom-long { display: none; }
+  .nom-court { display: inline; }
+}
+
+/* Film du jour, téléphone : un nom de réalisateur tient en entier dans sa case (plus de coupure au milieu du mot) */
+@media (max-width: 600px) {
+  .case { padding: 6px 4px; overflow-wrap: normal; }
+  .case b { max-width: 100%; font-size: .76rem; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
