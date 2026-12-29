@@ -204,6 +204,7 @@
       d.dataset.avant = t;
       d.returnValue = "";
       d.showModal();
+      document.activeElement.blur(); // sinon le premier thème reçoit le focus et s affiche encadré de gris (le thème choisi a déjà son liseré)
     };
     d.addEventListener("change", e => appliquer(e.target.value));
     const valider = () => {
@@ -279,22 +280,66 @@
     addEventListener("pointerup", lache);
     addEventListener("pointercancel", lache);
   });
-  // iPhone : quand le clavier s'ouvre, « J'ai vu… » se cale dans la partie de l'écran encore visible (sinon elle passe sous le clavier)
-  if (nv && window.visualViewport) {
+  // iPhone : quand le clavier s'ouvre, la fenêtre ouverte (« J'ai vu… », avis d'un film) se cale dans la partie de l'écran encore visible
+  if (window.visualViewport) {
+    const vider = d => { for (const p of ["top", "bottom", "margin", "height", "maxHeight", "paddingBottom", "scrollPaddingBottom", "overflowY"]) d.style[p] = ""; };
     const caler = () => {
-      if (!nv.open) return;
+      const d = document.querySelector("dialog[open]");
+      if (!d) return;
       const vv = visualViewport, clavier = innerWidth <= 600 && innerHeight - vv.height > 120;
       // la fenêtre descend jusque sous le clavier (on ne voit plus la page à travers la barre de Safari),
       // et une marge de la hauteur du clavier garde son contenu dans la partie visible
       const cache = innerHeight - vv.height - vv.offsetTop;
-      Object.assign(nv.style, clavier
-        ? { top: vv.offsetTop + "px", bottom: "auto", margin: "0", height: innerHeight - vv.offsetTop + "px", maxHeight: "none", paddingBottom: cache + 18 + "px" }
-        : { top: "", bottom: "", margin: "", height: "", maxHeight: "", paddingBottom: "" });
+      if (clavier) Object.assign(d.style, { top: vv.offsetTop + "px", bottom: "auto", margin: "0", height: innerHeight - vv.offsetTop + "px", maxHeight: "none", paddingBottom: cache + 18 + "px", scrollPaddingBottom: cache + 18 + "px", overflowY: d === nv ? "" : "auto" });
+      else vider(d);
+      // le champ où l'on tape remonte dans la partie visible (au-dessus du clavier)
+      if (clavier && d !== nv) d.querySelector(":focus")?.scrollIntoView({ block: "nearest" });
     };
     visualViewport.addEventListener("resize", caler);
     visualViewport.addEventListener("scroll", caler);
-    nv.addEventListener("close", () => { nv.style.top = nv.style.bottom = nv.style.margin = nv.style.height = nv.style.maxHeight = nv.style.paddingBottom = ""; });
+    document.addEventListener("focusin", e => { if (e.target.closest("dialog")) setTimeout(caler, 350); }); // clavier déjà ouvert : passer d'un champ à l'autre ne redimensionne rien
+    document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => vider(d)));
   }
+  // petit message en bas de l'écran
+  function annoncer(texte) {
+    document.querySelector(".toast")?.remove();
+    const t = document.createElement("div");
+    t.className = "toast"; t.setAttribute("role", "status"); t.textContent = texte;
+    document.body.append(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  // petite vibration : Android via vibrate ; iPhone (Safari 18+) via un interrupteur caché, seule façon d'y déclencher le retour haptique
+  function vibrer() {
+    if (navigator.vibrate) return navigator.vibrate(12);
+    const l = document.createElement("label"), i = document.createElement("input");
+    i.type = "checkbox"; i.setAttribute("switch", "");
+    l.style.display = "none"; l.append(i); document.body.append(l);
+    l.click(); l.remove();
+  }
+  // avis envoyé depuis une fenêtre : on reste sur la page, message « Avis enregistré » + vibration
+  document.addEventListener("submit", async e => {
+    const f = e.target;
+    if (!f.closest("dialog") || !/\/films\/\d+\/review$/.test(f.getAttribute("action") || "")) return;
+    e.preventDefault();
+    sessionStorage.removeItem("pop");
+    const b = e.submitter;
+    if (b) b.disabled = true;
+    let r;
+    try { r = await fetch(f.action, { method: "POST", body: new URLSearchParams(new FormData(f)) }); } catch {}
+    if (b) b.disabled = false;
+    if (!r || !r.ok) return annoncer(r ? await r.text() : "Pas de connexion, réessaie.");
+    vibrer();
+    fermerFenetre(f.closest("dialog"));
+    annoncer("Avis enregistré ✓");
+    // sur la fiche de ce film : on met à jour les boutons, la note et les critiques sans recharger
+    if (new URL(r.url).pathname !== location.pathname) return;
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    for (const s of [".film-actions", ".film-note", "#avis form", ".film-bas > section:last-child"]) {
+      const a = document.querySelector(s), n = doc.querySelector(s);
+      if (a && n) a.replaceWith(document.importNode(n, true));
+    }
+    document.querySelectorAll(".actions-trio > .action.fait, .action-ligne .etoiles:not(.vides)").forEach(c => c.classList.add("pop"));
+  });
   // toucher le fond assombri autour de la fenêtre
   document.addEventListener("click", e => {
     const d = e.target;

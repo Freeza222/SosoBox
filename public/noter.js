@@ -69,3 +69,24 @@ form.addEventListener("change", e => {
   if (e.target.name === "rating") form.querySelector(".nv-mot").textContent = String(e.target.value / 2).replace(".", ",") + " / 5";
 });
 }
+
+// Téléphone : on glisse le doigt sur les étoiles (comme une réglette) au lieu de viser chaque demi-étoile
+document.addEventListener("pointerdown", e => {
+  const zone = e.target.closest(".etoiles-note");
+  if (!zone || e.pointerType === "mouse") return;
+  const choisir = ev => {
+    const ls = zone.querySelectorAll("label"), d = ls[0].getBoundingClientRect(), g = ls[ls.length - 1].getBoundingClientRect();
+    const x = Math.min(Math.max(ev.clientX, g.left + 1), d.right - 1); // hors des étoiles : on reste sur la première/dernière
+    const l = document.elementFromPoint(x, d.top + d.height / 2)?.closest(".etoiles-note label");
+    const i = l && document.getElementById(l.htmlFor);
+    if (!i || i.checked) return;
+    i.checked = true;
+    i.dispatchEvent(new Event("change", { bubbles: true }));
+    navigator.vibrate?.(6);
+  };
+  choisir(e);
+  const fin = () => { removeEventListener("pointermove", choisir); removeEventListener("pointerup", fin); removeEventListener("pointercancel", fin); };
+  addEventListener("pointermove", choisir);
+  addEventListener("pointerup", fin);
+  addEventListener("pointercancel", fin);
+});

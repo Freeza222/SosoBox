@@ -188,7 +188,7 @@ label { display: block; margin-bottom: .75rem; }
 dialog { background: var(--carte); color: var(--texte); border: 1px solid var(--bordure); border-radius: 12px; padding: 1.5rem; width: min(90vw, 640px); }
 dialog::backdrop { background: rgb(0 0 0 / calc(.6 * var(--ombre-k))); }
 dialog textarea, dialog input:not([type="radio"]) { width: 100%; }
-.etoiles-note { display: inline-flex; flex-direction: row-reverse; margin-bottom: 1rem; }
+.etoiles-note { display: inline-flex; flex-direction: row-reverse; margin-bottom: 1rem; touch-action: none; }
 .etoiles-note input { position: absolute; opacity: 0; width: 0; height: 0; }
 .etoiles-note label { width: 20px; height: 40px; margin: 0; overflow: hidden; cursor: pointer; color: color-mix(in srgb, var(--texte) 14%, transparent); transition: color .15s; }
 .etoiles-note svg { display: block; width: 40px; height: 40px; fill: currentColor; }
@@ -212,6 +212,7 @@ dialog textarea, dialog input:not([type="radio"]) { width: 100%; }
 }
 /* navigation au clavier */
 .etoiles-note input:focus-visible + label { outline: 2px solid var(--lien); outline-offset: 2px; border-radius: 4px; }
+@media (pointer: coarse) { .etoiles-note input:focus-visible + label { outline: none; } } /* au doigt : pas de carré gris sur l étoile qui reçoit le focus à l ouverture */
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
@@ -1807,3 +1808,9 @@ img.fondu:not(.film-affiche) { animation: fondu .35s ease; }
   .case { padding: 6px 4px; overflow-wrap: normal; }
   .case b { max-width: 100%; font-size: .76rem; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* Message bref en bas de l'écran (ex. « Avis enregistré ») */
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 1000; transform: translateX(-50%); padding: .7rem 1.2rem; border-radius: 999px; background: var(--fort); color: var(--fond); font-weight: 700; font-size: .9rem; white-space: nowrap; box-shadow: 0 10px 30px rgb(0 0 0 / calc(.35 * var(--ombre-k))); animation: toast 2.6s ease both; pointer-events: none; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 12px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+@media (max-width: 600px) { .toast { bottom: calc(84px + env(safe-area-inset-bottom)); } } /* au-dessus du dock */
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
